@@ -52,7 +52,19 @@ def _percentiles(values: list[float]) -> dict[str, Any]:
     }
 
 
-def run_0_01(out_dir: Path, n: int = 100) -> dict[str, Any]:
+def ensure_loopback_no_proxy() -> None:
+    """Ensure localhost/127.0.0.1/::1 bypass proxy env vars (matches set_eval_env.*)."""
+    cur = os.environ.get("NO_PROXY") or os.environ.get("no_proxy") or ""
+    parts = [p.strip() for p in cur.split(",") if p.strip()]
+    for item in ("127.0.0.1", "localhost", "::1"):
+        if item not in parts:
+            parts.append(item)
+    merged = ",".join(parts)
+    os.environ["NO_PROXY"] = merged
+    os.environ["no_proxy"] = merged
+
+
+def run_0_01(out_dir: Path, n: int = 100, *, trust_env: bool = True, file_stem: str = "0-01_network_rtt") -> dict[str, Any]:
     """100 timed HTTPS requests to Supabase host and each AI provider API host."""
     env_vals = _read_dotenv_values(BACKEND_DIR / ".env")
     supa_url = env_vals.get("SUPABASE_URL", "").rstrip("/")
@@ -70,12 +82,14 @@ def run_0_01(out_dir: Path, n: int = 100) -> dict[str, Any]:
         ]
     )
 
-    csv_path = out_dir / "0-01_network_rtt.csv"
+    csv_path = out_dir / f"{file_stem}.csv"
+    proxy_active = trust_env and bool(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"))
     summary: dict[str, Any] = {
         "metric_id": "0-01",
+        "mode": "measured_through_proxy" if proxy_active else "direct_egress",
         "n_per_host": n,
         "percentile_method": "linear_interpolation (numpy.percentile default)",
-        "https_proxy_active": bool(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")),
+        "https_proxy_active": proxy_active,
         "hosts": {},
     }
 
@@ -92,7 +106,7 @@ def run_0_01(out_dir: Path, n: int = 100) -> dict[str, Any]:
             failures = 0
             status_counts: dict[str, int] = {}
 
-            with httpx.Client(timeout=15.0, follow_redirects=False) as client:
+            with httpx.Client(timeout=15.0, follow_redirects=False, trust_env=trust_env) as client:
                 for seq in range(1, n + 1):
                     t0 = time.perf_counter()
                     try:
@@ -123,7 +137,7 @@ def run_0_01(out_dir: Path, n: int = 100) -> dict[str, Any]:
                 "max_ms": stats["max"],
             }
 
-    (out_dir / "0-01_network_rtt_summary.json").write_text(
+    (out_dir / f"{file_stem}_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
     return summary
@@ -435,6 +449,7 @@ def run_0_05(out_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    ensure_loopback_no_proxy()
     parser = argparse.ArgumentParser(description="Run Phase 0 baseline measurements 0-01 to 0-05.")
     parser.add_argument("--out-dir", required=True, help="Run directory under eval/runs/")
     parser.add_argument("--stats-seconds", type=int, default=300, help="Duration for 0-02 docker stats")

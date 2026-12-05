@@ -15,6 +15,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT / "backend"
@@ -324,6 +325,30 @@ def _ports_summary(containers_info: dict[str, Any]) -> dict[str, Any]:
     return ports
 
 
+def _mask_proxy_url(raw: str) -> str:
+    """Return scheme://host:port only, stripping any embedded credentials."""
+    if not raw:
+        return ""
+    parsed = urlparse(raw if "://" in raw else f"http://{raw}")
+    host = parsed.hostname or ""
+    port = f":{parsed.port}" if parsed.port else ""
+    scheme = f"{parsed.scheme}://" if parsed.scheme else ""
+    return f"{scheme}{host}{port}" if host else "<unparsed>"
+
+
+def _proxy_env() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        val = os.environ.get(var) or os.environ.get(var.lower()) or ""
+        if not val:
+            out[var] = None
+        elif var == "NO_PROXY":
+            out[var] = val
+        else:
+            out[var] = _mask_proxy_url(val)
+    return out
+
+
 def build_env() -> dict[str, Any]:
     now_local = datetime.now().astimezone()
     now_utc = now_local.astimezone(timezone.utc)
@@ -350,6 +375,7 @@ def build_env() -> dict[str, Any]:
         "containers": containers_info.get("services"),
         "ports_used": _ports_summary(containers_info),
         "runtimes": _runtimes(),
+        "proxy": _proxy_env(),
         "ai_config": _read_config_defaults(),
     }
 

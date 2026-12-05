@@ -518,6 +518,12 @@ def format_text(report: dict[str, Any]) -> str:
 
 
 def main() -> int:
+    cur_np = os.environ.get("NO_PROXY") or os.environ.get("no_proxy") or ""
+    parts = [p.strip() for p in cur_np.split(",") if p.strip()]
+    for item in ("127.0.0.1", "localhost", "::1"):
+        if item not in parts:
+            parts.append(item)
+    os.environ["NO_PROXY"] = os.environ["no_proxy"] = ",".join(parts)
     parser = argparse.ArgumentParser(description="Run MeetIQ Phase 0 pre-flight checks.")
     parser.add_argument("--out-dir", help="Directory to write preflight.json and preflight.txt")
     args = parser.parse_args()
