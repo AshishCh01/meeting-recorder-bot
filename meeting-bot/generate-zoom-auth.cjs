@@ -23,23 +23,28 @@ const path = require('path');
 // Both resolvers are imported rather than reimplemented so the generator and
 // the bot can never disagree about where the file lives; a dynamic import is
 // how a .cjs reaches an ES module.
+async function loadChromeProfileHelpers() {
+  return import('./src/core/ChromeProfile.js');
+}
+
 async function resolveOutputPath(platform) {
   const { resolveAuthStatePath } = await import('./src/core/BrowserManager.js');
   return resolveAuthStatePath(platform);
 }
 
-async function resolveProfile(platform) {
-  const { resolveChromeProfile } = await import('./src/core/ChromeProfile.js');
-  return resolveChromeProfile(platform);
-}
-
 const DRY_RUN = process.argv.includes('--dry-run');
 
 (async () => {
+  const {
+    resolveChromeProfile,
+    launchGeneratorContext,
+    isZoomSessionLoggedOut,
+  } = await loadChromeProfileHelpers();
+
   let userDataDir;
   let profileDir;
   try {
-    ({ userDataDir, profileDir } = await resolveProfile('zoom'));
+    ({ userDataDir, profileDir } = resolveChromeProfile('zoom'));
   } catch (err) {
     console.error(err.message);
     process.exit(1);
@@ -74,12 +79,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   let context;
   try {
-    context = await chromium.launchPersistentContext(userDataDir, {
-      headless: false,
-      channel: 'chrome',
-      args: [`--profile-directory=${profileDir}`],
-      viewport: null,
-    });
+    context = await launchGeneratorContext(chromium, userDataDir, profileDir);
   } catch (err) {
     console.error('[FAIL] Could not launch Chrome:', err.message);
     console.error('       Is Chrome fully closed? Run: taskkill /F /IM chrome.exe');
@@ -129,6 +129,9 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   await new Promise((resolve) => process.stdin.once('data', resolve));
 
+  const openUrls = context.pages().map((p) => p.url());
+  const hasSignedInTab = openUrls.some((url) => !isZoomSessionLoggedOut(url));
+
   await context.storageState({ path: outputPath });
 
   const saved = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
@@ -136,7 +139,10 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   console.log('');
   console.log(`[4] Saved ${outputPath} - ${saved.cookies.length} cookies total, ${zoomCookies.length} on zoom.us domains`);
-  if (zoomCookies.length === 0) {
+  console.log('    Open URLs:', openUrls.join(', ') || '(none)');
+  if (!hasSignedInTab) {
+    console.log('    WARNING: all open tabs are still on a Zoom /signin URL - saved session may not be authenticated.');
+  } else if (zoomCookies.length === 0) {
     console.log('    WARNING: no zoom.us cookies captured - this likely will not authenticate.');
   } else {
     console.log('    Looks like a Zoom session was captured, and it is already at the path');

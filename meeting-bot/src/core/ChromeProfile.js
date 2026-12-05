@@ -125,3 +125,73 @@ export function resolveChromeProfile(platform) {
 
   return { userDataDir, profileDir };
 }
+
+/**
+ * Returns Playwright launchPersistentContext options that suppress automation
+ * markers (--enable-automation, AutomationControlled) for interactive auth capture.
+ */
+export function buildGeneratorLaunchOptions(profileDir) {
+  return {
+    headless: false,
+    channel: 'chrome',
+    ignoreDefaultArgs: ['--enable-automation'],
+    args: [
+      `--profile-directory=${profileDir}`,
+      '--disable-blink-features=AutomationControlled',
+    ],
+    viewport: null,
+  };
+}
+
+/**
+ * Launches a persistent Chrome context for auth capture and masks navigator.webdriver
+ * to match BrowserManager.launch.
+ */
+export async function launchGeneratorContext(chromium, userDataDir, profileDir) {
+  const context = await chromium.launchPersistentContext(
+    userDataDir,
+    buildGeneratorLaunchOptions(profileDir),
+  );
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  });
+  return context;
+}
+
+/**
+ * Detects whether a Google Meet capture page is actually on a sign-in,
+ * verification, or rejection screen rather than an authenticated Meet session.
+ */
+export function isGoogleSessionLoggedOut(url, bodyText = '') {
+  try {
+    const parsed = new URL(url);
+    if (
+      parsed.hostname === 'accounts.google.com' ||
+      (parsed.hostname === 'www.google.com' && parsed.pathname.startsWith('/account/about'))
+    ) {
+      return true;
+    }
+  } catch {
+    // Non-URL / blank page: fall through to text checks.
+  }
+
+  const text = typeof bodyText === 'string' ? bodyText : '';
+  return (
+    /sign in to continue|^sign in$/im.test(text) ||
+    /verify it['\u2019]s you|couldn['\u2019]t sign you in/i.test(text) ||
+    (text.includes('Sign in') && !text.includes('New meeting'))
+  );
+}
+
+/**
+ * Detects whether a Zoom capture page is still on a Zoom sign-in route.
+ */
+export function isZoomSessionLoggedOut(url) {
+  if (typeof url !== 'string' || !url) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.includes('/signin');
+  } catch {
+    return url.includes('/signin');
+  }
+}

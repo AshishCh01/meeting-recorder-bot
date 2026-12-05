@@ -23,14 +23,13 @@ const path = require('path');
 // Both resolvers are imported rather than reimplemented so the generator and
 // the bot can never disagree about where the file lives; a dynamic import is
 // how a .cjs reaches an ES module.
+async function loadChromeProfileHelpers() {
+  return import('./src/core/ChromeProfile.js');
+}
+
 async function resolveOutputPath(platform) {
   const { resolveAuthStatePath } = await import('./src/core/BrowserManager.js');
   return resolveAuthStatePath(platform);
-}
-
-async function resolveProfile(platform) {
-  const { resolveChromeProfile } = await import('./src/core/ChromeProfile.js');
-  return resolveChromeProfile(platform);
 }
 
 // Validate and print the resolved configuration without launching Chrome or
@@ -42,10 +41,16 @@ const DRY_RUN = process.argv.includes('--dry-run');
   // Identity first, and before anything touches the filesystem: if the command
   // did not say which profile to capture there is nothing safe to guess, and
   // the run must not reach Chrome.
+  const {
+    resolveChromeProfile,
+    launchGeneratorContext,
+    isGoogleSessionLoggedOut,
+  } = await loadChromeProfileHelpers();
+
   let userDataDir;
   let profileDir;
   try {
-    ({ userDataDir, profileDir } = await resolveProfile('google'));
+    ({ userDataDir, profileDir } = resolveChromeProfile('google'));
   } catch (err) {
     console.error(err.message);
     process.exit(1);
@@ -83,12 +88,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   let context;
   try {
-    context = await chromium.launchPersistentContext(userDataDir, {
-      headless: false,
-      channel: 'chrome',
-      args: [`--profile-directory=${profileDir}`],
-      viewport: null,
-    });
+    context = await launchGeneratorContext(chromium, userDataDir, profileDir);
   } catch (err) {
     console.error('[FAIL] Could not launch Chrome:', err.message);
     console.error('       Is Chrome fully closed? Run: taskkill /F /IM chrome.exe');
@@ -122,13 +122,21 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   await page.waitForTimeout(5000);
 
-  // Check login state programmatically
-  const bodyText = await page.innerText('body').catch(() => '');
-  const looksLoggedOut = /sign in to continue|^sign in$/im.test(bodyText) ||
-                          bodyText.includes('Sign in') && !bodyText.includes('New meeting');
+  // Check login state programmatically (URL + page text so accounts.google.com
+  // challenges/rejections are never misreported as logged in).
+  const initialBodyText = await page.innerText('body').catch(() => '');
+  const initialUrl = page.url();
+  const looksLoggedOut = isGoogleSessionLoggedOut(initialUrl, initialBodyText);
 
-  console.log('[4] Current URL:', page.url());
+  console.log('[4] Current URL:', initialUrl);
   console.log('[4] Login state guess:', looksLoggedOut ? 'LOGGED OUT ⚠️' : 'LOGGED IN ✓');
+  if (looksLoggedOut) {
+    console.log('');
+    console.log('==> If Google blocks sign-in in this window ("This browser or app may not be secure"):');
+    console.log('==>   1. Press Ctrl+C here and close Chrome (taskkill /F /IM chrome.exe).');
+    console.log('==>   2. Sign in once using normal Chrome with this same user-data-dir and profile.');
+    console.log('==>   3. Close Chrome and re-run this script to export the session.');
+  }
   console.log('');
   console.log('==> Look at the browser window now.');
   console.log('==> You should see the account avatar top-right and a "New meeting" button.');
@@ -148,6 +156,10 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   await new Promise((resolve) => process.stdin.once('data', resolve));
 
+  const finalBodyText = await page.innerText('body').catch(() => '');
+  const finalUrl = page.url();
+  const stillLoggedOut = isGoogleSessionLoggedOut(finalUrl, finalBodyText);
+
   await context.storageState({ path: outputPath });
 
   // Verify what we actually captured
@@ -159,10 +171,14 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
   console.log('');
   console.log(`[5] Saved ${outputPath} — ${saved.cookies.length} cookies total`);
-  console.log('    Found:  ', found.join(', ') || '(none)');
-  console.log('    Missing:', missing.join(', ') || '(none)');
+  console.log('    Final URL:', finalUrl);
+  console.log('    Found:    ', found.join(', ') || '(none)');
+  console.log('    Missing:  ', missing.join(', ') || '(none)');
   console.log('');
-  if (found.includes('SID') && found.includes('SAPISID')) {
+  if (stillLoggedOut) {
+    console.log('    ⚠️  Browser was still on a sign-in / verification / rejected page.');
+    console.log('       Saved cookies are likely stale or unauthenticated and will fail AuthKeepAlive.');
+  } else if (found.includes('SID') && found.includes('SAPISID')) {
     console.log('    ✓ Looks like a real logged-in session.');
   } else {
     console.log('    ⚠️  Key session cookies missing — this likely will not authenticate.');
