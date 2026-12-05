@@ -116,7 +116,7 @@ Mocks and stubs are allowed only for fault injection (Phases 3 and 8) and for is
 
 ### 2.11 Budget and quota control
 Earlier runs were blocked by exhausted Gemini quota and a Groq batching error (HTTP 413). To avoid repeating that:
-- Use a dedicated evaluation API key per provider.
+- Use a dedicated evaluation API key per provider. All providers are on free tiers: follow Appendix H (free-tier mode) for every AI phase.
 - Set a hard spend cap per phase and stop the run when it is hit.
 - Pre-flight check quota and rate limits before every AI phase.
 - Back off and retry on 429, but **record every 429 as a result**; do not hide it.
@@ -260,7 +260,7 @@ Flake rate      = tests with inconsistent outcome across 3 identical runs / tota
 - [ ] Clean checkout, git SHA recorded, working tree clean
 - [ ] `docker compose up` brings all containers to healthy (backend, redis, worker, meeting-bot, meeting-bot-2, frontend)
 - [ ] Alembic at head; migrations apply from an empty database *(also measured in Phase 1)*
-- [ ] Test accounts: 2 Google accounts and 2 Zoom accounts for the recorder hosts, 3 or more app users on different plans (Free, Pro, Premium; plan names in code *(verify)*)
+- [ ] Test accounts: 2 Google accounts and 2 Zoom accounts for the recorder hosts, 3 or more app users on different plans (Free, Pro, Team, as defined in `plans.py`)
 - [ ] API keys for Gemini, Sarvam, Jina, Groq with quota checked and spend caps set
 - [ ] Time sync on all machines (NTP) so cross-service timestamps can be compared
 - [ ] Tools installed: `pytest-cov`, `k6` (or `locust`), `jiwer`, `ffmpeg`/`ffprobe`, `psql`, `docker stats`, `pg_stat_statements` enabled, `toxiproxy` or an equivalent fault proxy, `pip-audit`
@@ -416,7 +416,7 @@ Report p50 and p95 for each, the percent change `AUTH-0` to `AUTH-1` and `AUTH-0
 | R-14 | JWKS handling | unknown `kid` refetch cooldown, JWKS endpoint down | follows cooldown, uses cached keys, falls back as designed | E |
 | R-15 | Webhook authentication | send recorder and Razorpay webhooks without or with a bad signature | rejected | E |
 | R-16 | Input validation and injection | malformed JSON, oversized body, SQL and path payloads on every route | 4xx, no 5xx, no stack traces | E |
-| R-17 | Quota enforcement by plan | exceed Free, Pro and Premium limits | blocked at the right count, correct error | R |
+| R-17 | Quota enforcement by plan | exceed Free, Pro and Team limits | blocked at the right count, correct error | R |
 | R-18 | Billing webhook | duplicate event, out-of-order event, expired subscription (test mode) | state correct, no double credit | E |
 | R-19 | Secrets hygiene | scan repo and history with `gitleaks` or `trufflehog` | report (an old `auth.json` exists in history; confirm credentials are rotated) | E |
 
@@ -772,7 +772,7 @@ Report honestly that this is a **small pilot** (state n), and show individual da
 | Redis restart | queue state behaviour documented, no lost meetings |
 | Recorder host stop mid-recording | meeting marked failed or retried, partial audio preserved |
 | Supabase unreachable for 60 s | 503 and recovery, no stuck sessions |
-| Network delay and packet loss (`tc netem`) | timeouts respected |
+| Network delay and packet loss (`tc netem` on Linux; on Windows use toxiproxy) | timeouts respected |
 | Disk nearly full | clear failure, not silent corruption |
 
 | ID | Metric | Measurement | Tag |
@@ -939,3 +939,65 @@ Skipped in the fast track: Phase 4 full matrix, Phase 6 full set, ablations, soa
 ---
 
 *End of plan. Next step after review: build the `eval/` harness (Appendix B) starting with Phase 0 and Phase 2, since they need no real meetings and no AI spend.*
+
+---
+
+## Appendix H: Free-tier mode (applies to every AI phase)
+
+All AI providers are used on free tiers. In this mode the scarce resource is **provider calls per day**, not time. Where this appendix conflicts with a size or count elsewhere in the plan, this appendix wins for Phases 5 to 10. Phases 0 to 4 are unaffected, except that Phase 2 spends at most 15 AI calls (rate-limiter test only).
+
+### H.1 Principles
+
+1. **Limits come from official sources only.** Fill `eval/env/provider_limits.json` (requests per minute, tokens per minute, requests per day, audio size limits) from official documentation and the dashboard. No limit is assumed.
+2. **Budget:** use at most 50% of the daily request limit and 50% of the per-minute limits for the evaluation. The rest is left for the app's own retries and fallbacks, which also consume quota.
+3. **Pace and stop:** pace calls with a token bucket at no more than 50% of the per-minute limit. Stop a run after 2 consecutive 429 responses and resume the next day. Runs must be resumable: keep a manifest of completed items so nothing is re-run.
+4. **Cache only what is not timed.** Cache judge outputs and eval-query embeddings on disk (key: model, prompt hash, parameters). Never cache anything used for latency measurements (TTFT, RTF, end-to-end time) or generation quality.
+5. **Do not re-run speech recognition for text phases.** Phases 6 and 7 use the script text as the transcript. Speech recognition is evaluated only in Phase 5, on a small set.
+6. **Use a different provider family as the judge** (for example Groq) to spread load and avoid grading Gemini with Gemini. Verify its limits first. Batch several judged items per call and keep payloads small (an earlier run hit HTTP 413 on oversized batches).
+7. **Reuse one retrieval pass.** Embed the questions once, retrieve the top 12, and compute Hit@k for k = 3, 5, 8, 12 offline. This makes the top-k ablation free of extra provider calls.
+8. **Fault injection costs nothing on the primary.** In Phase 8 the fault proxy returns the primary provider's error locally, so only the fallback providers receive real calls.
+9. **Label throttling.** A 429 or latency spike caused by the free-tier limit is a provider-throttled result, not a MeetIQ result. Report it separately and do not mix it into MeetIQ latency or success rates.
+10. **Data:** use only scripted or synthetic data. Free tiers may let the provider use submitted content, so verify the terms and never send real participants' audio.
+11. **Statistics:** smaller samples give wider confidence intervals. Always report n and the interval, and describe results as pilot-scale (for example "60 questions over 12 meetings").
+12. **Cost** is reported as list-price equivalent (the price if billed at paid rates), not as money spent.
+
+### H.2 Reduced sizes
+
+The call counts are planning estimates only. The dry-run estimator in H.3 must recompute them from the real configuration before any phase starts.
+
+| Phase | Full plan | Free-tier mode | Rough real calls |
+|---|---|---|---|
+| 2 | Rate-limiter test unbounded | Low configured limit, at most 15 AI calls | up to 15 |
+| 5 Transcription | 10 scripted meetings (140 min), 20 stress clips, 2 h public audio, 3 runs, 2 providers | 4 scripted meetings (2 x 5 min, 1 x 15, 1 x 30), 8 stress clips, optional 20 min public slice, 1 full run plus 3 repeats of 3 files, same files on both providers | about 30 |
+| 6 Summaries | 30 meetings x 3 runs | 12 meetings x 1 run, plus 3 meetings x 3 runs for consistency; judge batched at 1 call per meeting | about 50 to 60 |
+| 7 RAG and agent | 150 questions, ablations, 3 runs, 50 agent questions | 60 questions (45 answerable, 15 unanswerable) over the same 12 meetings, shipped configuration 1 run, top-k ablation offline, at most 1 alternative chunk size on 4 meetings, embedding and chat fallback delta on the same 60 questions, TTFT at 1, 3 and 5 users x 2 rounds, agent: 15 tool-selection, 10 leakage, 10 injection questions | about 350, spread over 2 to 3 days |
+| 8 Fallback | 20 meetings x 5 fault types per path | 5 items per fault type per path, primary stubbed | about 45 |
+| 9 End to end | Lengths 5, 15, 30, 60 x concurrency 1, 2, 5, 10, 50 runs for success rate, 5 to 8 volunteers | Lengths 5 and 15 min plus one 30 min run, concurrency 1, 2, 3, 5 runs at concurrency 1 and 3 elsewhere (about 25 meetings), success rate from those about 25 runs, pilot with up to 6 volunteers x 10 questions | about 125 plus 60 |
+| 10 Soak | One meeting every 10 min | One 5-minute meeting per hour only if quota allows; otherwise no AI calls in the soak | 0 to 30 |
+
+Approximate total: 700 to 900 provider calls, spread over about 6 to 8 days so each day stays under the H.1 budget.
+
+### H.3 Quota manager (harness component, built before Phase 5)
+
+`eval/harness/quota.py` must:
+- load `provider_limits.json`;
+- count calls per provider, model and day (from harness counters and `ai_usage_events`);
+- grant or refuse a request budget before each batch (50% rule), with a token-bucket pacer;
+- stop on 2 consecutive 429 responses, write `quota_state.json`, and resume from the manifest;
+- provide a **dry-run estimator**: from the planned dataset sizes, print estimated calls per provider per day for each phase against 50% of the daily limit, and refuse to start a phase whose estimate exceeds the budget;
+- log every 429 as a result, with a flag for provider-throttled.
+
+### H.4 Suggested schedule (adjust to the real daily limits)
+
+| Day | Work |
+|---|---|
+| 1 | Phase 5 (transcription, both providers) |
+| 2 | Phase 6 (summaries) |
+| 3 | Phase 7, retrieval and answer quality |
+| 4 | Phase 7, fallback deltas and TTFT |
+| 5 | Phase 7, agent tests |
+| 6 | Phase 8 (fallback), then cost reconciliation |
+| 7 | Phase 9 (end to end), then the pilot |
+| 8 | Phase 10 and reporting |
+
+Phases 2, 3 and 4 do not depend on AI quota and can run on any day, in parallel with the schedule above.
