@@ -1,0 +1,9 @@
+[run]
+source = app
+branch = True
+omit =
+    app/__pycache__/*
+    */__pycache__/*
+
+[report]
+show_missing = True
