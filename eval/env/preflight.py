@@ -22,6 +22,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT / "backend"
 VENV_PY = BACKEND_DIR / "venv" / "Scripts" / "python.exe"
+EVAL_VENV_PY = ROOT / "eval" / ".venv" / "Scripts" / "python.exe"
 
 EXPECTED_SERVICES = [
     "backend",
@@ -347,13 +348,50 @@ def check_ai_providers() -> dict[str, Any]:
 
 def check_time_sync() -> dict[str, Any]:
     if platform.system() == "Windows":
-        rc, out, err = _run(["w32tm", "/query", "/status"])
-        combined = out or err
+        rc_q, out_q, err_q = _run(["w32tm", "/query", "/status"])
+        q_text = out_q or err_q
+        service_running = rc_q == 0
+        sync_source: Optional[str] = None
+        if service_running:
+            for line in q_text.splitlines():
+                if line.lower().startswith("source:"):
+                    sync_source = line.split(":", 1)[1].strip() or None
+                    break
+
+        rc_s, out_s, err_s = _run(
+            ["w32tm", "/stripchart", "/computer:time.windows.com", "/samples:5", "/dataonly"],
+            timeout=20,
+        )
+        samples = [float(m) for m in re.findall(r"([+-]\d+\.\d+)s", out_s)] if rc_s == 0 else []
+        mean_offset = round(sum(samples) / len(samples), 6) if samples else None
+        max_abs = round(max(abs(x) for x in samples), 6) if samples else None
+        offset_ok = bool(samples) and max_abs is not None and max_abs < 1.0
+        passed = service_running and offset_ok
+
+        if not service_running:
+            reason = (
+                f"w32time service not running ({q_text}); measured offset vs time.windows.com={mean_offset}s "
+                f"(max_abs={max_abs}s). Run in Administrator PowerShell: "
+                "sc.exe config w32time start= auto; net start w32time; w32tm /resync"
+            )
+            status = "BLOCKED"
+        elif not offset_ok:
+            reason = f"w32time running (source={sync_source}) but clock offset {max_abs}s >= 1.0s threshold"
+            status = "FAIL"
+        else:
+            reason = f"w32time running (source={sync_source}); offset={mean_offset}s (max_abs={max_abs}s < 1.0s)"
+            status = "PASS"
+
         return {
             "check": "time_sync",
-            "status": "PASS" if rc == 0 else "FAIL",
-            "output": combined,
-            "reason": combined if rc == 0 else f"w32tm /query /status failed (exit {rc}): {combined}",
+            "status": status,
+            "service_running": service_running,
+            "sync_source": sync_source,
+            "offset_seconds": mean_offset,
+            "max_abs_offset_seconds": max_abs,
+            "output": q_text,
+            "stripchart_output": out_s or err_s,
+            "reason": reason,
         }
     rc, out, err = _run(["timedatectl", "status"])
     combined = out or err
@@ -373,6 +411,7 @@ def check_tools() -> dict[str, Any]:
         return rc == 0
 
     py_venv = str(VENV_PY) if VENV_PY.exists() else sys.executable
+    py_eval = str(EVAL_VENV_PY) if EVAL_VENV_PY.exists() else py_venv
 
     pytest_cov_ok = _py_module_installed(py_venv, "pytest_cov")
     tools["pytest-cov"] = {
@@ -381,7 +420,7 @@ def check_tools() -> dict[str, Any]:
         "install_cmd": None if pytest_cov_ok else f"{py_venv} -m pip install pytest-cov",
     }
 
-    k6_path = shutil.which("k6")
+    k6_path = shutil.which("k6") or (r"C:\Program Files\k6\k6.exe" if Path(r"C:\Program Files\k6\k6.exe").exists() else None)
     locust_ok = bool(shutil.which("locust")) or _py_module_installed(py_venv, "locust")
     tools["k6_or_locust"] = {
         "status": "PASS" if (k6_path or locust_ok) else "FAIL",
@@ -390,10 +429,11 @@ def check_tools() -> dict[str, Any]:
         "install_cmd": None if (k6_path or locust_ok) else "winget install k6 --source winget  (or: backend\\venv\\Scripts\\python.exe -m pip install locust)",
     }
 
-    jiwer_ok = _py_module_installed(py_venv, "jiwer") or _py_module_installed(sys.executable, "jiwer")
+    jiwer_ok = _py_module_installed(py_eval, "jiwer") or _py_module_installed(py_venv, "jiwer") or _py_module_installed(sys.executable, "jiwer")
     tools["jiwer"] = {
         "status": "PASS" if jiwer_ok else "FAIL",
-        "install_cmd": None if jiwer_ok else f"{py_venv} -m pip install jiwer",
+        "location": py_eval if _py_module_installed(py_eval, "jiwer") else None,
+        "install_cmd": None if jiwer_ok else f"{py_eval} -m pip install jiwer",
     }
 
     for cli_name, install_hint in [
@@ -414,7 +454,8 @@ def check_tools() -> dict[str, Any]:
         "install_cmd": None if pip_audit_ok else f"{py_venv} -m pip install pip-audit",
     }
 
-    gitleaks_path = shutil.which("gitleaks")
+    wg_gitleaks = list((Path.home() / "AppData/Local/Microsoft/WinGet/Packages").glob("Gitleaks.Gitleaks*/gitleaks.exe"))
+    gitleaks_path = shutil.which("gitleaks") or (str(wg_gitleaks[0]) if wg_gitleaks else None)
     trufflehog_path = shutil.which("trufflehog")
     tools["gitleaks_or_trufflehog"] = {
         "status": "PASS" if (gitleaks_path or trufflehog_path) else "FAIL",

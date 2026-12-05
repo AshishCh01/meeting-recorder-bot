@@ -1,87 +1,468 @@
 {
-  "price_table_version": "v1-null-placeholder",
-  "note": "Populate price, source_url, and retrieved_at from official provider pricing pages before running costed AI phases. cost.py returns 'N/A' whenever price is null.",
+  "price_table_version": "v2-2026-12-06",
+  "retrieved_at": "2026-12-06",
+  "pricing_basis": "list-price equivalent",
+  "note": "Official provider list prices only. Currencies are kept as published (USD or INR) and never converted or summed across currencies. Models missing by exact name from official pricing pages stay UNVERIFIED with price=null.",
   "models": {
     "gemini/gemini-3.6-flash": {
-      "tasks": ["transcription", "summary", "chat", "ask_ai", "ask_ai_title"],
-      "input": {
-        "unit": "USD per 1M input tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "tasks": [
+        "transcription",
+        "summary",
+        "chat",
+        "ask_ai",
+        "ask_ai_title"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["transcription", "summary"],
+          "file": "backend/app/services/transcription_service.py",
+          "function": "_transcribe_recording -> _call_gemini_with_retry (client.models.generate_content)",
+          "transcription_sent_as_audio": true,
+          "audio_transport": "Files API upload (client.files.upload with mime_type='audio/mp4') + Part.from_uri",
+          "thinking_enabled": true,
+          "thinking_note": "No thinking_config override set; model default thinking applies. App logs prompt_token_count and candidates_token_count only.",
+          "caching_used": false,
+          "batch_used": false
+        },
+        {
+          "tasks": ["chat"],
+          "file": "backend/app/rag/chat_service.py -> backend/app/rag/agent_runner.py",
+          "function": "_ask_question_stream -> run_agent_stream (client.aio.models.generate_content_stream)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": true,
+          "thinking_note": "No thinking_config override set; preserves thought_signature on function-call parts.",
+          "caching_used": false,
+          "batch_used": false
+        },
+        {
+          "tasks": ["ask_ai"],
+          "file": "backend/app/ask_ai/agent/service.py -> backend/app/rag/agent_runner.py",
+          "function": "ask_stream -> run_agent_stream (client.aio.models.generate_content_stream)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": true,
+          "thinking_note": "No thinking_config override set; preserves thought_signature on function-call parts.",
+          "caching_used": false,
+          "batch_used": false
+        },
+        {
+          "tasks": ["ask_ai_title"],
+          "file": "backend/app/ask_ai/agent/titles.py",
+          "function": "generate_title (client.aio.models.generate_content)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": true,
+          "thinking_note": "Explicitly sets ThinkingConfig(thinking_level=ThinkingLevel.LOW) and max_output_tokens=256.",
+          "caching_used": false,
+          "batch_used": false
+        }
+      ],
+      "audio_billing_conversion": {
+        "tokens_per_audio_second": 32,
+        "tokens_per_audio_minute": 1920,
+        "max_audio_hours_per_prompt": 9.5,
+        "notes": "Multi-channel audio is combined to single channel and represented at 32 tokens per second (1,920 tokens/min), billed at the standard input token rate.",
+        "source_url": "https://aistudio.google.com/docs/audio",
+        "retrieved_at": "2026-12-06"
       },
-      "output": {
-        "unit": "USD per 1M output tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "entries": [
+        {
+          "dimension": "text_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.75,
+          "currency": "USD",
+          "tier": "Paid Standard (through 2026-12-31)",
+          "applies_to_app": true,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Scheduled increase to $1.50 per 1M input tokens starting 2027-01-01."
+        },
+        {
+          "dimension": "audio_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "tokens_per_second": 32,
+          "price": 0.75,
+          "currency": "USD",
+          "tier": "Paid Standard (through 2026-12-31)",
+          "applies_to_app": true,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Audio is tokenized at 32 tokens/sec (1,920/min per https://aistudio.google.com/docs/audio) and billed at the Standard input rate; prompt_token_count in usage_metadata includes audio + prompt text tokens."
+        },
+        {
+          "dimension": "output_and_thinking",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 3.75,
+          "currency": "USD",
+          "tier": "Paid Standard (through 2026-12-31)",
+          "applies_to_app": true,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Thinking tokens are billed as output tokens at the same rate ($7.50/1M starting 2027-01-01). App logs candidates_token_count only without thoughts_token_count."
+        },
+        {
+          "dimension": "text_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.0,
+          "currency": "USD",
+          "tier": "Free Tier",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Free of charge (prompts/outputs used to improve Google products). Benchmark uses Paid Standard list-price equivalent."
+        },
+        {
+          "dimension": "output_and_thinking",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.0,
+          "currency": "USD",
+          "tier": "Free Tier",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Free of charge on Free Tier."
+        },
+        {
+          "dimension": "cached_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.075,
+          "currency": "USD",
+          "tier": "Paid Standard (through 2026-12-31)",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Context caching not used by app ($0.15/1M starting 2027-01-01); storage is $0.50/1M tokens per hour ($1.00 starting 2027-01-01)."
+        },
+        {
+          "dimension": "batch_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.375,
+          "currency": "USD",
+          "tier": "Paid Batch (through 2026-12-31)",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Batch API not used by app ($0.75/1M starting 2027-01-01)."
+        },
+        {
+          "dimension": "batch_output",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 1.875,
+          "currency": "USD",
+          "tier": "Paid Batch (through 2026-12-31)",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-3.6-flash",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Batch API not used by app; includes thinking tokens ($3.75/1M starting 2027-01-01)."
+        }
+      ]
     },
     "gemini/gemini-embedding-001": {
-      "tasks": ["embedding", "query_embedding"],
-      "input": {
-        "unit": "USD per 1M input tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "provider": "gemini",
+      "model": "gemini-embedding-001",
+      "tasks": [
+        "embedding",
+        "query_embedding"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["embedding", "query_embedding"],
+          "file": "backend/app/services/embedding_service.py",
+          "function": "_call_gemini_embed_with_retry (client.models.embed_content)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": false,
+          "caching_used": false,
+          "batch_used": false
+        }
+      ],
+      "entries": [
+        {
+          "dimension": "embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.15,
+          "currency": "USD",
+          "tier": "Paid Standard",
+          "applies_to_app": true,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-embedding",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Text-only embeddings model; configured at 768 output_dimensionality."
+        },
+        {
+          "dimension": "embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.0,
+          "currency": "USD",
+          "tier": "Free Tier",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-embedding",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Free of charge on Free Tier."
+        },
+        {
+          "dimension": "batch_embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.075,
+          "currency": "USD",
+          "tier": "Paid Batch",
+          "applies_to_app": false,
+          "source_url": "https://aistudio.google.com/docs/pricing#gemini-embedding",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Batch API not used by app."
+        }
+      ]
     },
     "groq/openai/gpt-oss-120b": {
-      "tasks": ["chat", "ask_ai", "ask_ai_title"],
-      "input": {
-        "unit": "USD per 1M input tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      },
-      "output": {
-        "unit": "USD per 1M output tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tasks": [
+        "chat",
+        "ask_ai",
+        "ask_ai_title"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["chat", "ask_ai"],
+          "file": "backend/app/rag/chat_fallback_groq.py",
+          "function": "run_groq_chat_stream (POST https://api.groq.com/openai/v1/chat/completions)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": true,
+          "thinking_note": "Model supports low/medium/high reasoning and defaults to 'medium'; live probe confirmed reasoning_tokens returned inside completion_tokens.",
+          "caching_used": false,
+          "batch_used": false
+        },
+        {
+          "tasks": ["ask_ai_title"],
+          "file": "backend/app/rag/chat_fallback_groq.py",
+          "function": "complete_text (POST https://api.groq.com/openai/v1/chat/completions)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": true,
+          "thinking_note": "No reasoning_effort override passed; default reasoning applies.",
+          "caching_used": false,
+          "batch_used": false
+        }
+      ],
+      "entries": [
+        {
+          "dimension": "text_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.33,
+          "currency": "USD",
+          "tier": "Standard",
+          "applies_to_app": true,
+          "source_url": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Published on official Groq model page as $0.33 (3.0M / $1)."
+        },
+        {
+          "dimension": "cached_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.17,
+          "currency": "USD",
+          "tier": "Standard",
+          "applies_to_app": false,
+          "source_url": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Published as $0.17 (5.9M / $1); app logs total prompt_tokens without separating cached_tokens."
+        },
+        {
+          "dimension": "output_and_thinking",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.71,
+          "currency": "USD",
+          "tier": "Standard",
+          "applies_to_app": true,
+          "source_url": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Published as $0.71 (1.4M / $1); reasoning_tokens are included in completion_tokens."
+        }
+      ]
     },
     "jina/jina-embeddings-v3": {
-      "tasks": ["embedding", "query_embedding"],
-      "input": {
-        "unit": "USD per 1M input tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "provider": "jina",
+      "model": "jina-embeddings-v3",
+      "tasks": [
+        "embedding",
+        "query_embedding"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["embedding", "query_embedding"],
+          "file": "backend/app/services/embedding_fallback_jina.py",
+          "function": "_call_jina -> embed_documents_with_jina / embed_query_with_jina (POST https://api.jina.ai/v1/embeddings)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": false,
+          "caching_used": false,
+          "batch_used": false
+        }
+      ],
+      "entries": [
+        {
+          "dimension": "embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.05,
+          "currency": "USD",
+          "tier": "Paid Tier 1 (1B tokens pack = $50.00)",
+          "applies_to_app": true,
+          "source_url": "https://billing.jina.ai/api/v1/products?billing_region=us",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Derived from official Jina Billing API pack ($50.00 USD / 1,000,000,000 tokens = $0.05 per 1M tokens) backing https://jina.ai/embeddings/. Input request tokens are counted; no separate output vector charge."
+        },
+        {
+          "dimension": "embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.04545455,
+          "currency": "USD",
+          "tier": "Paid Tier 2 (11B tokens pack = $500.00)",
+          "applies_to_app": false,
+          "source_url": "https://billing.jina.ai/api/v1/products?billing_region=us",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Volume prepaid pack ($500.00 / 11,000,000,000 tokens; 110B tokens pack is $5,000.00 at the same unit rate)."
+        },
+        {
+          "dimension": "embedding_input",
+          "unit": "USD per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.0,
+          "currency": "USD",
+          "tier": "Free Trial (10M tokens starter pack)",
+          "applies_to_app": false,
+          "source_url": "https://jina.ai/embeddings/",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "10,000,000 free tokens pack shown on https://jina.ai/embeddings/."
+        }
+      ]
     },
     "sarvam/saaras:v3": {
-      "tasks": ["transcription"],
-      "audio": {
-        "unit": "USD per audio hour",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "provider": "sarvam",
+      "model": "saaras:v3",
+      "tasks": [
+        "transcription"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["transcription"],
+          "file": "backend/app/services/transcription_fallback_sarvam.py",
+          "function": "transcribe_with_sarvam_fallback -> _run_stt_job (client.speech_to_text_job.create_job)",
+          "transcription_sent_as_audio": true,
+          "audio_transport": "Batch STT job file upload with mode='transcribe', with_diarization=True",
+          "thinking_enabled": false,
+          "caching_used": false,
+          "batch_used": true
+        }
+      ],
+      "audio_billing_conversion": {
+        "billing_granularity": "Priced per minute, billed per second (excludes GST)",
+        "source_url": "https://docs.sarvam.ai/api/getting-started/pricing#speech-to-text",
+        "retrieved_at": "2026-12-06"
+      },
+      "entries": [
+        {
+          "dimension": "audio_stt_batch_diarized",
+          "unit": "INR per audio minute",
+          "unit_size_seconds": 60,
+          "price": null,
+          "currency": "INR",
+          "tier": "Pay as you go",
+          "applies_to_app": true,
+          "source_url": "https://docs.sarvam.ai/api/getting-started/pricing#speech-to-text",
+          "retrieved_at": "2026-12-06",
+          "status": "UNVERIFIED",
+          "notes": "Exact model string 'saaras:v3' does not appear on https://docs.sarvam.ai/api/getting-started/pricing or https://www.sarvam.ai/api-pricing (marked legacy on https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras in favor of 'saaras:v4'). Nearest official candidate row on pricing page: 'Speech to Text with Diarization (batch)' = INR 0.59/min (Pay as you go), INR 0.54/min (Pro), INR 0.50/min (Growth), INR 0.47/min (Business), billed per second, excl. GST (non-diarized STT = INR 0.49/min Pay as you go)."
+        }
+      ]
     },
     "sarvam/sarvam-105b": {
-      "tasks": ["summary"],
-      "input": {
-        "unit": "USD per 1M input tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      },
-      "output": {
-        "unit": "USD per 1M output tokens",
-        "price": null,
-        "currency": "USD",
-        "source_url": null,
-        "retrieved_at": null
-      }
+      "provider": "sarvam",
+      "model": "sarvam-105b",
+      "tasks": [
+        "summary"
+      ],
+      "used_by_app": [
+        {
+          "tasks": ["summary"],
+          "file": "backend/app/services/transcription_fallback_sarvam.py",
+          "function": "transcribe_with_sarvam_fallback -> _build_analysis (client.chat.completions)",
+          "transcription_sent_as_audio": false,
+          "thinking_enabled": false,
+          "thinking_note": "Explicitly passes reasoning_effort=None, max_tokens=2000; app does not currently write a separate ai_usage_events row for this LLM analysis step.",
+          "caching_used": false,
+          "batch_used": false
+        }
+      ],
+      "entries": [
+        {
+          "dimension": "text_input",
+          "unit": "INR per 1M tokens",
+          "unit_size": 1000000,
+          "price": 10.0,
+          "currency": "INR",
+          "tier": "Serverless Introductory (all plans, through end of 2026, excl. GST)",
+          "applies_to_app": true,
+          "source_url": "https://docs.sarvam.ai/api/getting-started/pricing#sarvam-models",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Published as INR 10 per 1M input tokens on all self-serve plans (same rate across plans; excludes GST)."
+        },
+        {
+          "dimension": "cached_input",
+          "unit": "INR per 1M tokens",
+          "unit_size": 1000000,
+          "price": 0.25,
+          "currency": "INR",
+          "tier": "Serverless Introductory (all plans, through end of 2026, excl. GST)",
+          "applies_to_app": false,
+          "source_url": "https://docs.sarvam.ai/api/getting-started/pricing#sarvam-models",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Caching not used by app."
+        },
+        {
+          "dimension": "output",
+          "unit": "INR per 1M tokens",
+          "unit_size": 1000000,
+          "price": 25.0,
+          "currency": "INR",
+          "tier": "Serverless Introductory (all plans, through end of 2026, excl. GST)",
+          "applies_to_app": true,
+          "source_url": "https://docs.sarvam.ai/api/getting-started/pricing#sarvam-models",
+          "retrieved_at": "2026-12-06",
+          "status": "VERIFIED",
+          "notes": "Reasoning tokens billed as output tokens when enabled; app disables reasoning with reasoning_effort=None. Excludes GST."
+        }
+      ]
     }
   }
 }

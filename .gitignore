@@ -98,6 +98,7 @@ docs/render-env-values.md
 
 eval/runs/
 eval/.env.eval
+eval/.venv/
 eval/archive_old/
 eval/__pycache__/
 !/eval/env/

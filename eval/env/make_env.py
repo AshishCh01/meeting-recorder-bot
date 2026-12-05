@@ -336,6 +336,46 @@ def _mask_proxy_url(raw: str) -> str:
     return f"{scheme}{host}{port}" if host else "<unparsed>"
 
 
+def _time_sync_info() -> dict[str, Any]:
+    """Record OS time-sync service state, sync source, and measured offset in seconds."""
+    if platform.system() != "Windows":
+        rc, out, err = _run(["timedatectl", "status"], timeout=10)
+        return {"service_running": rc == 0, "sync_source": None, "offset_seconds": None, "raw_status": out or err}
+
+    rc_svc, svc_out, _ = _run(
+        ["powershell", "-NoProfile", "-Command", "(Get-Service w32time).Status"],
+        timeout=10,
+    )
+    service_running = rc_svc == 0 and svc_out.strip().lower() == "running"
+
+    rc_q, q_out, q_err = _run(["w32tm", "/query", "/status"], timeout=10)
+    sync_source: Optional[str] = None
+    if rc_q == 0:
+        for line in q_out.splitlines():
+            if line.lower().startswith("source:"):
+                sync_source = line.split(":", 1)[1].strip() or None
+                break
+
+    rc_s, s_out, s_err = _run(
+        ["w32tm", "/stripchart", "/computer:time.windows.com", "/samples:5", "/dataonly"],
+        timeout=20,
+    )
+    samples = [float(m) for m in re.findall(r"([+-]\d+\.\d+)s", s_out)] if rc_s == 0 else []
+    mean_offset = round(sum(samples) / len(samples), 6) if samples else None
+    max_abs = round(max(abs(x) for x in samples), 6) if samples else None
+    return {
+        "service": "w32time",
+        "service_running": service_running,
+        "sync_source": sync_source,
+        "stripchart_target": "time.windows.com",
+        "samples_seconds": samples,
+        "offset_seconds": mean_offset,
+        "max_abs_offset_seconds": max_abs,
+        "query_status_error": None if rc_q == 0 else (q_out or q_err),
+        "stripchart_error": None if rc_s == 0 else (s_out or s_err),
+    }
+
+
 def _proxy_env() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for var in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
@@ -375,6 +415,7 @@ def build_env() -> dict[str, Any]:
         "containers": containers_info.get("services"),
         "ports_used": _ports_summary(containers_info),
         "runtimes": _runtimes(),
+        "time_sync": _time_sync_info(),
         "proxy": _proxy_env(),
         "ai_config": _read_config_defaults(),
     }

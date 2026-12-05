@@ -1,0 +1,50 @@
+{
+  "generated_at_utc": "2026-12-05T19:41:03.688134+00:00",
+  "tools": {
+    "k6": {
+      "version": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+      "path": "C:\\Program Files\\k6\\k6.EXE",
+      "status": "INSTALLED"
+    },
+    "gitleaks": {
+      "version": "8.30.1",
+      "path": "C:\\Users\\Ashish Choudhary\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe\\gitleaks.EXE",
+      "status": "INSTALLED"
+    },
+    "jiwer": {
+      "version": "4.0.0",
+      "path": "E:\\meeting-recorder-bot\\eval\\.venv\\Scripts\\python.exe",
+      "status": "INSTALLED"
+    },
+    "ffmpeg": {
+      "version": "ffmpeg version 9.0-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+      "path": "C:\\Users\\Ashish Choudhary\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0-full_build\\bin\\ffmpeg.EXE",
+      "status": "INSTALLED"
+    },
+    "ffprobe": {
+      "version": "ffprobe version 9.0-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+      "path": "C:\\Users\\Ashish Choudhary\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0-full_build\\bin\\ffprobe.EXE",
+      "status": "INSTALLED"
+    },
+    "psql": {
+      "version": "psql (PostgreSQL) 18.3",
+      "path": "C:\\Program Files\\PostgreSQL\\18\\bin\\psql.EXE",
+      "status": "INSTALLED"
+    },
+    "docker": {
+      "version": "Docker version 29.8.0, build 88096ef",
+      "path": "C:\\Users\\Ashish Choudhary\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.EXE",
+      "status": "INSTALLED"
+    },
+    "node": {
+      "version": "v22.13.1",
+      "path": "C:\\Program Files\\nodejs\\node.EXE",
+      "status": "INSTALLED"
+    },
+    "python_eval_venv": {
+      "version": "Python 3.13.2",
+      "path": "E:\\meeting-recorder-bot\\eval\\.venv\\Scripts\\python.exe",
+      "status": "INSTALLED"
+    }
+  }
+}
