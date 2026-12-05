@@ -386,6 +386,10 @@ class Settings(BaseSettings):
     # handler and every logger.info() in app.* is silently dropped.
     log_level: str = "INFO"
 
+    # Eval-only debug endpoints (Phase 0 instrumentation). Disabled by default
+    # so production and normal dev behaviour stay unchanged.
+    eval_metrics_enabled: bool = False
+
     # Cost tracking (Phase B4): USD rates applied when an ai_usage_events row
     # is written - see app/services/cost_tracker.py. Update these via env vars
     # when a provider's pricing changes - never hardcode a rate at a call site.
