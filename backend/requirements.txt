@@ -33,4 +33,4 @@ sentry-sdk==2.69.1
 # the project's published ES256 JWKS instead of calling Supabase Auth. PyJWT
 # was already present transitively via supabase/gotrue - pinned here because
 # it is now a direct dependency, and ES256 needs `cryptography` above.
-PyJWT==2.13.0
+PyJWT==2.15.0
