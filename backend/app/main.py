@@ -3,13 +3,13 @@ import logging
 from contextlib import asynccontextmanager, suppress
 
 import psycopg
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 from app.config import settings
 from app.api import ask, billing, calendar, chat, meetings, users, webhooks
-from app.db.database import SessionLocal
+from app.db.database import SessionLocal, get_pool_metrics
 from app.services.watchdog import sweep_stale_meetings
 from app.services.scheduler import trigger_due_meetings
 from app.billing.service import expire_due_subscriptions
@@ -208,3 +208,10 @@ app.include_router(billing.router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/debug/db-pool")
+def debug_db_pool():
+    if not settings.eval_metrics_enabled:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return get_pool_metrics()

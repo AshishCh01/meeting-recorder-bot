@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      RATE_LIMIT_ENABLED: "true"
+      CHAT_RATE_LIMIT_REQUESTS: "3"
+      CHAT_RATE_LIMIT_WINDOW_SECONDS: "60"
+      ASK_AI_RATE_LIMIT_REQUESTS: "3"
+      ASK_AI_RATE_LIMIT_WINDOW_SECONDS: "60"

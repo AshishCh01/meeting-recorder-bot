@@ -1,0 +1,4 @@
+services:
+  backend:
+    environment:
+      JWT_LOCAL_VERIFICATION_ENABLED: "false"

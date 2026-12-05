@@ -96,7 +96,10 @@ docs/secrets-audit.md
 # Render dashboard - never commit this
 docs/render-env-values.md
 
-
-backend/.env.local
-
-E:\meeting-recorder-bot\backend\benchmark_auth.py
+eval/runs/
+eval/.env.eval
+eval/.venv/
+eval/archive_old/
+eval/__pycache__/
+!/eval/env/
+backend/.coverage
