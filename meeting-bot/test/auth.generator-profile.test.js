@@ -18,7 +18,13 @@ import assert from 'node:assert/strict';
 // behaviour next door. A runtime fallback keeps single-host installs working;
 // a generator fallback silently writes the wrong account to disk.
 
-const { resolveChromeProfile, PROFILE_CONFIG } = await import('../src/core/ChromeProfile.js');
+const {
+  resolveChromeProfile,
+  PROFILE_CONFIG,
+  buildGeneratorLaunchOptions,
+  isGoogleSessionLoggedOut,
+  isZoomSessionLoggedOut,
+} = await import('../src/core/ChromeProfile.js');
 const { resolveAuthStatePath } = await import('../src/core/BrowserManager.js');
 
 const GOOGLE_VARS = ['GOOGLE_USER_DATA_DIR', 'GOOGLE_PROFILE_DIR', 'AUTH_STATE_PATH'];
@@ -200,4 +206,50 @@ test('every configured platform names a distinct trio of variables', () => {
       seen.add(name);
     }
   }
+});
+
+test('buildGeneratorLaunchOptions suppresses automation flags and selects the profile', () => {
+  const opts = buildGeneratorLaunchOptions('Profile 1');
+  assert.equal(opts.headless, false);
+  assert.equal(opts.channel, 'chrome');
+  assert.ok(opts.ignoreDefaultArgs.includes('--enable-automation'));
+  assert.ok(opts.args.includes('--profile-directory=Profile 1'));
+  assert.ok(opts.args.includes('--disable-blink-features=AutomationControlled'));
+});
+
+test('isGoogleSessionLoggedOut flags accounts.google.com challenges even without Sign in text', () => {
+  assert.equal(
+    isGoogleSessionLoggedOut(
+      'https://accounts.google.com/v3/signin/rejected?continue=https%3A%2F%2Fmeet.google.com%2F',
+      'Couldn\u2019t sign you in\nThis browser or app may not be secure.',
+    ),
+    true,
+  );
+  assert.equal(
+    isGoogleSessionLoggedOut(
+      'https://accounts.google.com/v3/signin/confirmidentifier',
+      'Verify it\u2019s you',
+    ),
+    true,
+  );
+  assert.equal(
+    isGoogleSessionLoggedOut('https://www.google.com/account/about/', 'Google Account'),
+    true,
+  );
+  assert.equal(
+    isGoogleSessionLoggedOut('https://meet.google.com/', 'Google Meet\nSign in'),
+    true,
+  );
+  assert.equal(
+    isGoogleSessionLoggedOut('https://meet.google.com/', 'New meeting\nEnter a code or link'),
+    false,
+  );
+});
+
+test('isZoomSessionLoggedOut detects /signin and empty URLs', () => {
+  assert.equal(isZoomSessionLoggedOut('https://zoom.us/signin'), true);
+  assert.equal(isZoomSessionLoggedOut('https://us05web.zoom.us/signin#/login'), true);
+  assert.equal(isZoomSessionLoggedOut(''), true);
+  assert.equal(isZoomSessionLoggedOut('https://app.zoom.us/wc/home'), false);
+  assert.equal(isZoomSessionLoggedOut('https://zoom.us/profile'), false);
 });
