@@ -90,7 +90,7 @@ def jwks(monkeypatch):
         state["fetches"] += 1
         return _FakeResponse({"keys": state["keys"]})
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", lambda _self, req, *a, **kw: fake_urlopen(req, *a, **kw))
 
     monkeypatch.setattr(settings, "supabase_jwks_url", JWKS_URL)
     monkeypatch.setattr(settings, "jwt_issuer", ISSUER)
