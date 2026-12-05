@@ -1,0 +1,67 @@
+{
+  "metric_id": "0-05",
+  "generated_at_utc": "2026-12-05T18:05:32.014587+00:00",
+  "file_count": 12,
+  "files": [
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/78906408-ab8b-4c68-ace1-e9706d4bc6a9/recording.m4a",
+      "bytes": 5384144,
+      "sha256": "61e3fd83d81ad8d3e0a802f9176338fa7fb3d7af9e36298298b5fbacd67f1d35"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/8b429ff3-ee28-4281-8fc3-43acc02f344a/recording.m4a",
+      "bytes": 5710497,
+      "sha256": "9645f66e3a8e916e5b1ecd1af66e8c65d71e85106c0a83d96826c0c9ede88cb4"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/b2a12af0-237c-4a00-8f6c-e44b518f098d/recording.m4a",
+      "bytes": 3367322,
+      "sha256": "f9742a6ab09de93a8f0ceed28a41b9c91b3d182e7317bda699bf0ff2aefb446c"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/c97a89c2-a2f5-4586-9fb5-1cf89324a44e/recording.m4a",
+      "bytes": 2733660,
+      "sha256": "a48224a875e0293468a1c4e4e8b47e88d2c2650fcb164a95758347d0cffdbebf"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/cf1dce99-6717-447a-9b05-810e6438465f/recording.m4a",
+      "bytes": 1508531,
+      "sha256": "316e613da8534491ca188d0465d9e2c6e367bf9d28da0b5c5c51a938ab2f1c96"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/dce8b73c-b014-473e-a69c-4e9ac816ef4e/recording.m4a",
+      "bytes": 1250455,
+      "sha256": "070a93aedd6632229d538b650815e662a2ea5dd068468fd84f21246d895c2e4c"
+    },
+    {
+      "path": "eval/data/audio/2914d2d2-ae01-47cf-a367-05e8817f9217/e6666c7e-ecf3-4f28-9683-97374d5eeaa1/recording.m4a",
+      "bytes": 3837458,
+      "sha256": "d8bcabc9f320a1dd134413f486b3e5aedf3095b08ebb12706bd46e5be27a4640"
+    },
+    {
+      "path": "meeting-bot/assets/blank.y4m",
+      "bytes": 345664,
+      "sha256": "f2827dc36f01f102de1a815ce565a7490b493b37aed0b6479d85c9573eebabc9"
+    },
+    {
+      "path": "meeting-bot/assets/silence.wav",
+      "bytes": 96044,
+      "sha256": "0a8f76d89c709043814cb74f331a4578d17ff61256303bd0019a263d053f86e8"
+    },
+    {
+      "path": "meeting-bot/recordings/0d1ffe5c-5d50-4101-92ac-e3d1e7c5821f.m4a",
+      "bytes": 1025912,
+      "sha256": "9702d0190a23f5a56ed2d63f5991b3170a433772924dc4b45c96f56720787224"
+    },
+    {
+      "path": "meeting-bot/recordings/3427298f-bb25-40b3-8555-9b441f663409.m4a",
+      "bytes": 43121,
+      "sha256": "c3c7d9d76042e0230d4f961250b4789be1d373441a1d136a453f2789e17b97f8"
+    },
+    {
+      "path": "meeting-bot/recordings/recording (2).m4a",
+      "bytes": 1493134,
+      "sha256": "420803299a3fac65dab2b255ef7c80ea383d6d451327a557fa2b45dbb27bcc36"
+    }
+  ]
+}
