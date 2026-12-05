@@ -1,0 +1,87 @@
+{
+  "price_table_version": "v1-null-placeholder",
+  "note": "Populate price, source_url, and retrieved_at from official provider pricing pages before running costed AI phases. cost.py returns 'N/A' whenever price is null.",
+  "models": {
+    "gemini/gemini-3.6-flash": {
+      "tasks": ["transcription", "summary", "chat", "ask_ai", "ask_ai_title"],
+      "input": {
+        "unit": "USD per 1M input tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      },
+      "output": {
+        "unit": "USD per 1M output tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    },
+    "gemini/gemini-embedding-001": {
+      "tasks": ["embedding", "query_embedding"],
+      "input": {
+        "unit": "USD per 1M input tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    },
+    "groq/openai/gpt-oss-120b": {
+      "tasks": ["chat", "ask_ai", "ask_ai_title"],
+      "input": {
+        "unit": "USD per 1M input tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      },
+      "output": {
+        "unit": "USD per 1M output tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    },
+    "jina/jina-embeddings-v3": {
+      "tasks": ["embedding", "query_embedding"],
+      "input": {
+        "unit": "USD per 1M input tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    },
+    "sarvam/saaras:v3": {
+      "tasks": ["transcription"],
+      "audio": {
+        "unit": "USD per audio hour",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    },
+    "sarvam/sarvam-105b": {
+      "tasks": ["summary"],
+      "input": {
+        "unit": "USD per 1M input tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      },
+      "output": {
+        "unit": "USD per 1M output tokens",
+        "price": null,
+        "currency": "USD",
+        "source_url": null,
+        "retrieved_at": null
+      }
+    }
+  }
+}
