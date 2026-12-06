@@ -74,7 +74,7 @@ def main() -> int:
             ("chat_messages", "SELECT count(*) FROM public.chat_messages WHERE user_id::text = ANY(%s)"),
             ("ask_ai_messages", "SELECT count(*) FROM public.ask_ai_messages WHERE user_id::text = ANY(%s)"),
             ("ask_ai_conversations", "SELECT count(*) FROM public.ask_ai_conversations WHERE user_id::text = ANY(%s)"),
-            ("ai_usage_events", "SELECT count(*) FROM public.ai_usage_events WHERE user_id::text = ANY(%s)"),
+            ("ai_usage_events", "SELECT count(*) FROM public.ai_usage_events WHERE user_id::text = ANY(%s) OR meeting_id IN (SELECT id FROM public.meetings WHERE user_id::text = ANY(%s))"),
             ("payments", "SELECT count(*) FROM public.payments WHERE user_id::text = ANY(%s)"),
             ("subscriptions", "SELECT count(*) FROM public.subscriptions WHERE user_id::text = ANY(%s)"),
             ("calendar_connections", "SELECT count(*) FROM public.calendar_connections WHERE user_id::text = ANY(%s)"),
@@ -83,7 +83,10 @@ def main() -> int:
         ]
         with conn.cursor() as cur:
             for tname, q in count_queries:
-                cur.execute(q, (uids,))
+                if tname == "ai_usage_events":
+                    cur.execute(q, (uids, uids))
+                else:
+                    cur.execute(q, (uids,))
                 counts[tname] = int(cur.fetchone()[0])
 
         if dry_run:
@@ -102,7 +105,7 @@ def main() -> int:
             "DELETE FROM public.chat_messages WHERE user_id::text = ANY(%s)",
             "DELETE FROM public.ask_ai_messages WHERE user_id::text = ANY(%s)",
             "DELETE FROM public.ask_ai_conversations WHERE user_id::text = ANY(%s)",
-            "DELETE FROM public.ai_usage_events WHERE user_id::text = ANY(%s)",
+            "DELETE FROM public.ai_usage_events WHERE user_id::text = ANY(%s) OR meeting_id IN (SELECT id FROM public.meetings WHERE user_id::text = ANY(%s))",
             "DELETE FROM public.payments WHERE user_id::text = ANY(%s)",
             "DELETE FROM public.subscriptions WHERE user_id::text = ANY(%s)",
             "DELETE FROM public.calendar_connections WHERE user_id::text = ANY(%s)",
@@ -111,7 +114,10 @@ def main() -> int:
         ]
         with conn.cursor() as cur:
             for dq in delete_queries:
-                cur.execute(dq, (uids,))
+                if "ai_usage_events" in dq:
+                    cur.execute(dq, (uids, uids))
+                else:
+                    cur.execute(dq, (uids,))
         conn.commit()
 
         post_s1 = snapshot_protected_users(conn)

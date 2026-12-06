@@ -1,0 +1,10 @@
+services:
+  backend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      AUTH_FALLBACK_ENABLED: "false"
+      SUPABASE_JWKS_URL: "http://host.docker.internal:13003/.well-known/jwks.json"
+      JWT_ISSUER: "https://eval-stub.supabase.co/auth/v1"
+      JWKS_UNKNOWN_KID_COOLDOWN_SECONDS: "60"

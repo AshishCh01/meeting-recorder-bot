@@ -11,6 +11,7 @@ import hmac
 import json
 import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -32,11 +33,24 @@ def _load_expected_bearer() -> str:
 
 
 class _StubState:
-    def __init__(self, bearer_token: str, max_capacity: int = 1000) -> None:
+    def __init__(self, bearer_token: str, max_capacity: int = 1000, session_seconds: float = 0.0) -> None:
         self.bearer_token = bearer_token
         self.max_capacity = max_capacity
+        self.session_seconds = session_seconds
         self.lock = threading.Lock()
-        self.counts = {"health": 0, "capacity": 0, "join": 0, "stop": 0, "unauthorized": 0}
+        self.active_sessions: dict[str, float] = {}
+        self.peak_active = 0
+        self.over_assignments = 0
+        self.join_history: list[dict[str, Any]] = []
+        self.counts = {"health": 0, "capacity": 0, "join": 0, "join_409": 0, "stop": 0, "unauthorized": 0}
+
+    def prune_locked(self) -> None:
+        if self.session_seconds <= 0:
+            return
+        now = time.monotonic()
+        expired = [mid for mid, exp in self.active_sessions.items() if exp <= now]
+        for mid in expired:
+            del self.active_sessions[mid]
 
 
 def _make_handler(state: _StubState):
@@ -91,17 +105,20 @@ def _make_handler(state: _StubState):
                 if not self._check_auth():
                     return
                 with state.lock:
+                    state.prune_locked()
                     state.counts["capacity"] += 1
+                    active_cnt = len(state.active_sessions)
+                    mids = list(state.active_sessions.keys())
                 self._send_json(
                     200,
                     {
-                        "active": 0,
+                        "active": active_cnt,
                         "max": state.max_capacity,
-                        "available": state.max_capacity,
-                        "meetingIds": [],
+                        "available": max(0, state.max_capacity - active_cnt),
+                        "meetingIds": mids,
                         "auth": {
-                            "google": {"status": "healthy"},
-                            "zoom": {"status": "healthy"},
+                            "google": {"status": "ok"},
+                            "zoom": {"status": "ok"},
                         },
                         "stub": True,
                     },
@@ -109,8 +126,24 @@ def _make_handler(state: _StubState):
                 return
             if path == "/stub-stats":
                 with state.lock:
+                    state.prune_locked()
                     snap = dict(state.counts)
-                self._send_json(200, {"stub": True, "counts": snap})
+                    active_cnt = len(state.active_sessions)
+                    mids = list(state.active_sessions.keys())
+                    peak = state.peak_active
+                    over = state.over_assignments
+                    hist = list(state.join_history)
+                self._send_json(200, {
+                    "stub": True,
+                    "max_capacity": state.max_capacity,
+                    "session_seconds": state.session_seconds,
+                    "active": active_cnt,
+                    "meetingIds": mids,
+                    "peak_active": peak,
+                    "over_assignments": over,
+                    "counts": snap,
+                    "join_history": hist,
+                })
                 return
             self._send_json(404, {"error": "Not found", "stub": True})
 
@@ -120,19 +153,39 @@ def _make_handler(state: _StubState):
             if not self._check_auth(body):
                 return
             if path in ("/google/join", "/zoom/join"):
+                mid = str(body.get("meetingId") or "")
                 with state.lock:
+                    state.prune_locked()
+                    if state.session_seconds > 0:
+                        if mid in state.active_sessions or len(state.active_sessions) >= state.max_capacity:
+                            state.counts["join_409"] += 1
+                            if len(state.active_sessions) > state.max_capacity:
+                                state.over_assignments += 1
+                            self._send_json(409, {"error": "Bot is currently busy with another meeting", "stub": True})
+                            return
+                        state.active_sessions[mid] = time.monotonic() + state.session_seconds
+                        if len(state.active_sessions) > state.peak_active:
+                            state.peak_active = len(state.active_sessions)
                     state.counts["join"] += 1
+                    state.join_history.append({
+                        "ts": time.time(),
+                        "meetingId": mid,
+                        "active_after_join": len(state.active_sessions),
+                    })
                 self._send_json(
                     202,
-                    {"status": "accepted", "meetingId": body.get("meetingId"), "stub": True},
+                    {"status": "accepted", "meetingId": mid, "stub": True},
                 )
                 return
             if path == "/stop":
+                mid = str(body.get("meetingId") or "")
                 with state.lock:
+                    state.prune_locked()
                     state.counts["stop"] += 1
+                    state.active_sessions.pop(mid, None)
                 self._send_json(
                     200,
-                    {"status": "stopping", "meetingId": body.get("meetingId"), "stub": True},
+                    {"status": "stopping", "meetingId": mid, "stub": True},
                 )
                 return
             self._send_json(404, {"error": "Not found", "stub": True})
@@ -144,9 +197,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="STUB recorder HTTP server for Phase 2.")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=13000)
+    parser.add_argument("--max-capacity", type=int, default=1000)
+    parser.add_argument("--session-seconds", type=float, default=0.0)
     args = parser.parse_args()
 
-    state = _StubState(bearer_token=_load_expected_bearer())
+    state = _StubState(
+        bearer_token=_load_expected_bearer(),
+        max_capacity=args.max_capacity,
+        session_seconds=args.session_seconds,
+    )
     server = ThreadingHTTPServer((args.host, args.port), _make_handler(state))
     print(f"[STUB] Recorder stub listening on http://{args.host}:{args.port} (no browser/recording/webhook)", flush=True)
     try:

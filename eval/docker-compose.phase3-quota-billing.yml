@@ -1,0 +1,17 @@
+services:
+  backend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      BOT_DISPATCH_USE_QUEUE: "false"
+      MEETING_BOT_URL: "http://host.docker.internal:13000"
+      BOT_HOSTS: "bot-stub-a=http://host.docker.internal:13000"
+      MEETING_CREATE_RATE_LIMIT_REQUESTS: "1000"
+      MEETING_CREATE_RATE_LIMIT_WINDOW_SECONDS: "60"
+      RAZORPAY_KEY_ID: "rzp_test_evalstub01"
+      RAZORPAY_KEY_SECRET: "${EVAL_STUB_RZP_KEY_SECRET:-}"
+      RAZORPAY_WEBHOOK_SECRET: "${EVAL_STUB_RZP_WEBHOOK_SECRET:-}"
+      SARVAM_API_KEY: ""
+      JINA_API_KEY: ""
+      GROQ_API_KEY: ""
