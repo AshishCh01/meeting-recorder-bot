@@ -14,6 +14,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from app.models._validators import NoNulBaseModel
+
 
 class PlanOut(BaseModel):
     """
@@ -70,7 +72,7 @@ class PaymentOut(BaseModel):
     created_at: str
 
 
-class CheckoutRequest(BaseModel):
+class CheckoutRequest(NoNulBaseModel):
     """
     What the upgrade button sends. A plan id and, for a per-seat plan, how
     many seats - never an amount.
@@ -99,7 +101,7 @@ class CheckoutOrder(BaseModel):
     test_mode: bool
 
 
-class CheckoutConfirmation(BaseModel):
+class CheckoutConfirmation(NoNulBaseModel):
     """
     What Razorpay Checkout hands back to the browser on success, posted
     straight through to be verified. The three fields are signed together -

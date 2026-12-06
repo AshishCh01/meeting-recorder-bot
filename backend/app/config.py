@@ -208,6 +208,17 @@ class Settings(BaseSettings):
     # checkout waits milliseconds - 3s of waiting is saturation, not jitter.
     # It does not include connect time, only the wait for a free slot.
     db_pool_timeout_seconds: float = 3.0
+    # Server-side DB deadlines: cap individual SQL statement runtime and TCP
+    # connect wait so a slow or wedged database fails fast with 503 instead of
+    # holding AnyIO worker threads past client timeouts. Set to 0 to disable.
+    db_statement_timeout_ms: int = 5000
+    db_connect_timeout_seconds: int = 5
+    # Pure-ASGI overload shedding for non-monitoring endpoints (exempts
+    # /health and /debug/db-pool). Protects AnyIO's 40-thread pool + SSE slots
+    # from unbounded queueing under traffic spikes. Set to 0 to disable.
+    max_concurrent_requests: int = 64
+    # Compress large JSON payloads (>=1 KB) cleanly; Starlette excludes SSE.
+    gzip_minimum_size: int = 1000
 
     # Bot dispatch queue (Phase C2). Reuses A3's Redis and the same worker
     # container - no new broker, no new process, no second engine.

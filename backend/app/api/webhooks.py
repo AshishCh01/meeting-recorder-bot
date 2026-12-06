@@ -14,6 +14,11 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 logger = logging.getLogger(__name__)
 
+_WAITING_ALLOWED_FROM = ("joining", "waiting_for_admission", "uploading")
+_RECORDING_ALLOWED_FROM = ("joining", "waiting_for_admission", "recording", "uploading")
+_COMPLETED_ALLOWED_FROM = ("joining", "waiting_for_admission", "recording", "uploading", "failed")
+_FAILED_ALLOWED_FROM = ("scheduled", "queued", "joining", "waiting_for_admission", "recording", "uploading", "failed")
+
 # **Nothing in this file is rate limited, and nothing in it should be**
 # (docs/scaling-plan.md, Phase B1).
 #
@@ -59,32 +64,46 @@ def recording_complete(
         raise HTTPException(409, "meeting_id does not belong to payload.user_id")
 
     # Best-effort progress pings from mid-lifecycle (not the final
-    # completed/failed report). Both are fire-and-forget and sent moments
-    # apart, so an out-of-order response could otherwise race "recording"
-    # backward to "waiting_for_admission" - exclude states already past
-    # each ping's point in the lifecycle to keep status moving forward only.
-    # "uploading" is deliberately not excluded: a ping can only meet it from a
+    # completed/failed report). Explicit allowed-from sets reject out-of-order
+    # webhooks targeting pre-dispatch states ("scheduled", "queued") as well as
+    # states already past each ping's point in the lifecycle.
+    # "uploading" is deliberately included: a ping can only meet it from a
     # session that is still live, where the ping is the true state - see
     # tests/test_webhook_uploading_pings.py.
     if payload.status == "waiting_for_admission":
-        db.execute(
+        result = db.execute(
             update(Meeting)
-            .where(Meeting.id == payload.meeting_id, Meeting.status.notin_(["recording", "transcribing", "completed", "failed"]))
+            .where(Meeting.id == payload.meeting_id, Meeting.status.in_(_WAITING_ALLOWED_FROM))
             .values(status="waiting_for_admission")
         )
         db.commit()
+        if result.rowcount == 0:
+            return {
+                "status": "ignored",
+                "reason": f"Transition from '{meeting.status}' to 'waiting_for_admission' is not allowed",
+            }
         return {"status": "received"}
 
     if payload.status == "recording":
-        db.execute(
+        result = db.execute(
             update(Meeting)
-            .where(Meeting.id == payload.meeting_id, Meeting.status.notin_(["transcribing", "completed", "failed"]))
+            .where(Meeting.id == payload.meeting_id, Meeting.status.in_(_RECORDING_ALLOWED_FROM))
             .values(status="recording")
         )
         db.commit()
+        if result.rowcount == 0:
+            return {
+                "status": "ignored",
+                "reason": f"Transition from '{meeting.status}' to 'recording' is not allowed",
+            }
         return {"status": "received"}
 
     if payload.status == "completed" and payload.recording_path:
+        if meeting.status not in (*_COMPLETED_ALLOWED_FROM, "transcribing", "completed"):
+            return {
+                "status": "ignored",
+                "reason": f"Transition from '{meeting.status}' to 'transcribing' (completed report) is not allowed",
+            }
         try:
             signed_url = get_signed_recording_url(payload.recording_path)
         except Exception as e:
@@ -94,7 +113,7 @@ def recording_complete(
             )
             db.execute(
                 update(Meeting)
-                .where(Meeting.id == payload.meeting_id, Meeting.status.notin_(["transcribing", "completed"]))
+                .where(Meeting.id == payload.meeting_id, Meeting.status.in_(_COMPLETED_ALLOWED_FROM))
                 .values(status="failed", error_message=f"Upload reported but file not found in storage: {e}")
             )
             db.commit()
@@ -104,7 +123,7 @@ def recording_complete(
             update(Meeting)
             .where(
                 Meeting.id == payload.meeting_id,
-                Meeting.status.notin_(["transcribing", "completed"]),
+                Meeting.status.in_(_COMPLETED_ALLOWED_FROM),
                 # A "failed" meeting is claimable only if no completed report
                 # was ever accepted for it. recording_url is set by this
                 # claim and by nothing else (the hand-off undo below clears
@@ -172,11 +191,16 @@ def recording_complete(
 
     result = db.execute(
         update(Meeting)
-        .where(Meeting.id == payload.meeting_id, Meeting.status.notin_(["transcribing", "completed"]))
+        .where(Meeting.id == payload.meeting_id, Meeting.status.in_(_FAILED_ALLOWED_FROM))
         .values(
             status="failed",
             error_message=payload.error_message or "Recording failed"
         )
     )
     db.commit()
+    if result.rowcount == 0:
+        return {
+            "status": "ignored",
+            "reason": f"Transition from '{meeting.status}' to 'failed' is not allowed",
+        }
     return {"status": "received"}

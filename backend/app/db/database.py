@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import logging
 import os
 import threading
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.pool import QueuePool
@@ -104,6 +104,10 @@ def get_pool_metrics(target_engine=None) -> dict:
     }
 
 
+_connect_args = {}
+if DATABASE_URL.startswith("postgresql") and settings.db_connect_timeout_seconds > 0:
+    _connect_args["connect_timeout"] = settings.db_connect_timeout_seconds
+
 engine = create_engine(
     DATABASE_URL,
     poolclass=InstrumentedQueuePool,
@@ -116,7 +120,24 @@ engine = create_engine(
     pool_size=settings.db_pool_size,
     max_overflow=settings.db_max_overflow,
     pool_timeout=settings.db_pool_timeout_seconds,
+    connect_args=_connect_args,
 )
+
+
+@event.listens_for(engine, "connect")
+def _apply_statement_timeout(dbapi_connection, _connection_record):
+    # Supavisor/PgBouncer silently ignores startup `options=-c statement_timeout=...`,
+    # so apply it explicitly via SET on each new physical connection and commit it
+    # so subsequent session rollbacks on pool return do not revert it.
+    timeout_ms = settings.db_statement_timeout_ms
+    if timeout_ms > 0 and engine.dialect.name == "postgresql":
+        cur = dbapi_connection.cursor()
+        try:
+            cur.execute(f"SET statement_timeout = {int(timeout_ms)}")
+        finally:
+            cur.close()
+        if not getattr(dbapi_connection, "autocommit", True):
+            dbapi_connection.commit()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
