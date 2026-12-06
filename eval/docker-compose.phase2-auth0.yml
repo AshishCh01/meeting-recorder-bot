@@ -1,0 +1,6 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      JWT_LOCAL_VERIFICATION_ENABLED: "false"
+      USER_CACHE_TTL_SECONDS: "0"

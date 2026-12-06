@@ -1,0 +1,10 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      BOT_HOSTS: "bot-stub=http://host.docker.internal:13000"
+      MEETING_CREATE_RATE_LIMIT_REQUESTS: "10000"
+      MEETING_CREATE_RATE_LIMIT_WINDOW_SECONDS: "60"
+  worker:
+    environment:
+      BOT_HOSTS: "bot-stub=http://host.docker.internal:13000"

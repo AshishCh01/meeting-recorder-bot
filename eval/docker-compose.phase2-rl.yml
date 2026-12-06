@@ -1,0 +1,15 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      RATE_LIMIT_ENABLED: "true"
+      CHAT_RATE_LIMIT_REQUESTS: "1"
+      CHAT_RATE_LIMIT_WINDOW_SECONDS: "180"
+      ASK_AI_RATE_LIMIT_REQUESTS: "1"
+      ASK_AI_RATE_LIMIT_WINDOW_SECONDS: "180"
+      MEETING_CREATE_RATE_LIMIT_REQUESTS: "3"
+      MEETING_CREATE_RATE_LIMIT_WINDOW_SECONDS: "20"
+      BOT_HOSTS: "bot-stub=http://host.docker.internal:13000"
+  worker:
+    environment:
+      BOT_HOSTS: "bot-stub=http://host.docker.internal:13000"
