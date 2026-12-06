@@ -24,6 +24,15 @@ def test_default_deadline_and_concurrency_settings():
 
 
 def test_db_statement_timeout_applied_and_converted_to_503():
+    # Commit vs rollback on pool return: a first session that rolls back must not
+    # revert _apply_statement_timeout on the reused physical connection.
+    first = SessionLocal()
+    try:
+        first.execute(text("SELECT 1"))
+        first.rollback()
+    finally:
+        first.close()
+
     db = SessionLocal()
     try:
         timeout_val = db.execute(text("SHOW statement_timeout")).scalar_one()

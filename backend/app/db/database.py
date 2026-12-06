@@ -127,7 +127,8 @@ engine = create_engine(
 @event.listens_for(engine, "connect")
 def _apply_statement_timeout(dbapi_connection, _connection_record):
     # Supavisor/PgBouncer silently ignores startup `options=-c statement_timeout=...`,
-    # so apply it explicitly via SET on each new physical connection.
+    # so apply it explicitly via SET on each new physical connection and commit it
+    # so subsequent session rollbacks on pool return do not revert it.
     timeout_ms = settings.db_statement_timeout_ms
     if timeout_ms > 0 and engine.dialect.name == "postgresql":
         cur = dbapi_connection.cursor()
@@ -135,6 +136,8 @@ def _apply_statement_timeout(dbapi_connection, _connection_record):
             cur.execute(f"SET statement_timeout = {int(timeout_ms)}")
         finally:
             cur.close()
+        if not getattr(dbapi_connection, "autocommit", True):
+            dbapi_connection.commit()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
