@@ -1,10 +1,12 @@
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager, suppress
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 from app.config import settings
@@ -157,6 +159,45 @@ app.add_middleware(
 # app-level rather than in get_db() because get_db() never touches the
 # database - the connection is taken lazily on a route's first query.
 DB_BUSY_DETAIL = "The service is busy right now. Please try again in a few seconds."
+_MONITORING_PATHS = frozenset({"/health", "/debug/db-pool"})
+
+
+class _ConcurrencyLimitMiddleware:
+    """Pure-ASGI load shedding for excess in-flight HTTP requests."""
+
+    def __init__(self, app_inner):
+        self.app = app_inner
+        self._in_flight = 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("path") in _MONITORING_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        limit = settings.max_concurrent_requests
+        if limit > 0 and self._in_flight >= limit:
+            body = json.dumps({"detail": DB_BUSY_DETAIL}).encode("utf-8")
+            await send({
+                "type": "http.response.start",
+                "status": 503,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"retry-after", b"2"),
+                    (b"content-length", str(len(body)).encode("ascii")),
+                ],
+            })
+            await send({"type": "http.response.body", "body": body})
+            return
+
+        self._in_flight += 1
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            self._in_flight -= 1
+
+
+app.add_middleware(GZipMiddleware, minimum_size=settings.gzip_minimum_size)
+app.add_middleware(_ConcurrencyLimitMiddleware)
 
 
 def _db_busy(reason: str, exc: Exception) -> JSONResponse:
@@ -168,8 +209,12 @@ def _db_busy(reason: str, exc: Exception) -> JSONResponse:
     )
 
 
-def _is_pooler_rejection(exc: Exception) -> bool:
-    return "EMAXCONNSESSION" in str(exc)
+def _is_db_busy_error(exc: Exception) -> bool:
+    orig = getattr(exc, "orig", exc)
+    if isinstance(orig, psycopg.errors.QueryCanceled):
+        return True
+    msg = str(exc)
+    return "EMAXCONNSESSION" in msg or "statement timeout" in msg.lower()
 
 
 @app.exception_handler(PoolTimeoutError)
@@ -179,8 +224,8 @@ async def _pool_timeout_handler(request: Request, exc: PoolTimeoutError):
 
 @app.exception_handler(OperationalError)
 async def _sqlalchemy_operational_error_handler(request: Request, exc: OperationalError):
-    if _is_pooler_rejection(exc):
-        return _db_busy("database pooler rejected the connection", exc)
+    if _is_db_busy_error(exc):
+        return _db_busy("database pooler/statement deadline exceeded", exc)
     # Any other OperationalError (a DNS blip, a dropped connection) is not
     # saturation. Re-raising leaves it exactly as unhandled as before: a 500,
     # a logged traceback, and a Sentry event.
@@ -190,10 +235,15 @@ async def _sqlalchemy_operational_error_handler(request: Request, exc: Operation
 @app.exception_handler(psycopg.OperationalError)
 async def _psycopg_operational_error_handler(request: Request, exc: psycopg.OperationalError):
     # SQLAlchemy normally wraps this in its own OperationalError (handled
-    # above); this catches the same rejection if it ever arrives unwrapped.
-    if _is_pooler_rejection(exc):
-        return _db_busy("database pooler rejected the connection", exc)
+    # above); this catches the same rejection/timeout if unwrapped.
+    if _is_db_busy_error(exc):
+        return _db_busy("database pooler/statement deadline exceeded", exc)
     raise exc
+
+
+@app.exception_handler(psycopg.errors.QueryCanceled)
+async def _psycopg_query_canceled_handler(request: Request, exc: psycopg.errors.QueryCanceled):
+    return _db_busy("database statement timeout exceeded", exc)
 
 
 app.include_router(meetings.router)
@@ -206,12 +256,12 @@ app.include_router(billing.router)
 
 
 @app.get("/health")
-def health():
+async def health():
     return {"status": "ok"}
 
 
 @app.get("/debug/db-pool")
-def debug_db_pool():
+async def debug_db_pool():
     if not settings.eval_metrics_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_pool_metrics()

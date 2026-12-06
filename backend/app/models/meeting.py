@@ -1,8 +1,10 @@
 from pydantic import BaseModel, HttpUrl, Field
 from typing import Optional, Any, Dict
 
+from app.models._validators import NoNulBaseModel
 
-class MeetingCreate(BaseModel):
+
+class MeetingCreate(NoNulBaseModel):
     # HttpUrl only confirms it's a well-formed http(s) URL - the actual
     # platform/host allowlist enforcement happens in detect_platform().
     meeting_url: HttpUrl = Field(max_length=2048)
@@ -19,7 +21,7 @@ class Meeting(BaseModel):
     transcript: Optional[Dict[str, Any]] = None
 
 
-class ChatRequest(BaseModel):
+class ChatRequest(NoNulBaseModel):
     # max_length bounds cost/abuse against the Gemini agent - a request
     # with no cap here could forward an arbitrarily large prompt straight
     # through to ask_question().
@@ -48,7 +50,7 @@ class ChatHistoryResponse(BaseModel):
     messages: list[ChatMessageOut] = []
 
 
-class RecordingCompleteWebhook(BaseModel):
+class RecordingCompleteWebhook(NoNulBaseModel):
     user_id: str
     meeting_id: str
     status: str  # "completed" | "failed" | "waiting_for_admission"
@@ -57,7 +59,7 @@ class RecordingCompleteWebhook(BaseModel):
     error_message: Optional[str] = None
 
 
-class UserSettingsUpdate(BaseModel):
+class UserSettingsUpdate(NoNulBaseModel):
     """
     A partial update: only the fields present in the request body change, so
     the settings page can save one section without resending the other.
