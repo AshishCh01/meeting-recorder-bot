@@ -4,8 +4,10 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models._validators import NoNulBaseModel
 
-class AskRequest(BaseModel):
+
+class AskRequest(NoNulBaseModel):
     # The same cap as ChatRequest.question: it bounds what one request can
     # forward to the model.
     question: str = Field(min_length=1, max_length=4000)
@@ -15,7 +17,7 @@ class AskRequest(BaseModel):
     timezone: Optional[str] = Field(default=None, max_length=64)
 
 
-class AskRenameRequest(BaseModel):
+class AskRenameRequest(NoNulBaseModel):
     title: str = Field(min_length=1, max_length=100)
 
     @field_validator("title")
