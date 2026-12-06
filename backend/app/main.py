@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager, suppress
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 from app.config import settings
@@ -195,6 +196,7 @@ class _ConcurrencyLimitMiddleware:
             self._in_flight -= 1
 
 
+app.add_middleware(GZipMiddleware, minimum_size=settings.gzip_minimum_size)
 app.add_middleware(_ConcurrencyLimitMiddleware)
 
 

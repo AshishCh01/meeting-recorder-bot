@@ -217,6 +217,8 @@ class Settings(BaseSettings):
     # /health and /debug/db-pool). Protects AnyIO's 40-thread pool + SSE slots
     # from unbounded queueing under traffic spikes. Set to 0 to disable.
     max_concurrent_requests: int = 64
+    # Compress large JSON payloads (>=1 KB) cleanly; Starlette excludes SSE.
+    gzip_minimum_size: int = 1000
 
     # Bot dispatch queue (Phase C2). Reuses A3's Redis and the same worker
     # container - no new broker, no new process, no second engine.
