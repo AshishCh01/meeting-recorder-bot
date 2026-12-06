@@ -38,12 +38,14 @@ def _run(cmd: list[str], cwd: Optional[Path] = None, timeout: int = 15) -> tuple
 def _git_info() -> dict[str, Any]:
     _, sha, _ = _run(["git", "rev-parse", "HEAD"])
     _, short_sha, _ = _run(["git", "rev-parse", "--short", "HEAD"])
+    _, origin_main_sha, _ = _run(["git", "rev-parse", "origin/main"])
     _, branch, _ = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"])
     _, status_out, _ = _run(["git", "status", "--porcelain"])
     dirty_lines = [line for line in status_out.splitlines() if line.strip()]
     return {
         "sha": sha or "N/A",
         "short_sha": short_sha or "N/A",
+        "origin_main_sha": origin_main_sha or "N/A",
         "branch": branch or "N/A",
         "dirty": bool(dirty_lines),
         "dirty_entries": dirty_lines,
@@ -191,13 +193,18 @@ def _runtimes() -> dict[str, Any]:
         _, py_venv, _ = _run([str(venv_py), "--version"])
     _, node_host, _ = _run(["node", "--version"])
     _, py_backend, _ = _run(["docker", "compose", "exec", "-T", "backend", "python", "--version"])
+    _, pyjwt_backend, _ = _run(["docker", "compose", "exec", "-T", "backend", "python", "-c", "import jwt; print(jwt.__version__)"])
     _, node_bot, _ = _run(["docker", "compose", "exec", "-T", "meeting-bot", "node", "--version"])
+    k6_exe = r"C:\Program Files\k6\k6.exe" if Path(r"C:\Program Files\k6\k6.exe").exists() else "k6"
+    _, k6_ver, _ = _run([k6_exe, "version"])
     return {
         "python_host": py_host or platform.python_version(),
         "python_backend_venv": py_venv,
         "python_backend_container": py_backend or "N/A",
+        "backend_pyjwt_version": pyjwt_backend or "N/A",
         "node_host": node_host or "N/A",
         "node_meeting_bot_container": node_bot or "N/A",
+        "k6_version": k6_ver or "N/A",
     }
 
 

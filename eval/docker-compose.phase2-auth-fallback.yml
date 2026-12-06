@@ -1,0 +1,7 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      JWT_LOCAL_VERIFICATION_ENABLED: "true"
+      AUTH_FALLBACK_ENABLED: "true"
+      JWT_AUDIENCE: "eval-mismatch-probe"

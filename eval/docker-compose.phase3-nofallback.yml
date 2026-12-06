@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      AUTH_FALLBACK_ENABLED: "false"

@@ -1,0 +1,4 @@
+services:
+  backend:
+    environment:
+      EVAL_METRICS_ENABLED: "true"

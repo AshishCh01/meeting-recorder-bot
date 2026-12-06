@@ -1,0 +1,23 @@
+services:
+  backend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      TRANSCRIPTION_USE_QUEUE: "true"
+      GOOGLE_GEMINI_BASE_URL: "http://host.docker.internal:13001"
+      SARVAM_API_KEY: ""
+      JINA_API_KEY: ""
+      GROQ_API_KEY: ""
+  worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TRANSCRIPTION_USE_QUEUE: "true"
+      TRANSCRIPTION_MAX_TRIES: "3"
+      TRANSCRIPTION_RETRY_DELAY_SECONDS: "2"
+      GOOGLE_GEMINI_BASE_URL: "http://host.docker.internal:13001"
+      SARVAM_API_KEY: ""
+      JINA_API_KEY: ""
+      GROQ_API_KEY: ""
+      WORKER_MAX_JOBS: "4"

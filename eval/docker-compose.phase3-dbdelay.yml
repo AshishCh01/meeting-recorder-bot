@@ -1,0 +1,12 @@
+services:
+  backend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      DATABASE_URL: "${EVAL_PROXIED_DATABASE_URL}"
+      BOT_DISPATCH_USE_QUEUE: "false"
+      MEETING_BOT_URL: "http://host.docker.internal:13000"
+      BOT_HOSTS: "bot-stub-a=http://host.docker.internal:13000"
+      MEETING_CREATE_RATE_LIMIT_REQUESTS: "1000"
+      MEETING_CREATE_RATE_LIMIT_WINDOW_SECONDS: "60"

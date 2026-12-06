@@ -1,13 +1,233 @@
 {
   "supabase_project_ref": "lyejogxoqlpskvhrlwcg",
-  "shared_project_warning": "Shared dev/staging Supabase project contains 5 users (4 real-looking @gmail.com addresses, 1 @example.com) and 33 meetings. No new users were seeded per A3 safety rule and Rule 6.",
-  "users": {
-    "free": null,
-    "pro": null,
-    "team": {
-      "id": "2914d2d2-ae01-47cf-a367-05e8817f9217",
+  "note": "Eval-only accounts created via Supabase Admin API (email_confirm=true). No passwords or keys stored.",
+  "protected_existing_user_ids": [
+    "2914d2d2-ae01-47cf-a367-05e8817f9217",
+    "3e41d1b9-3f2d-4e85-b801-b3a6e257b347",
+    "6a8f1601-70b0-4b6a-8292-6b6a82fff27d",
+    "6f0d0bb8-8d15-4277-9642-f54bfa06face",
+    "a010a474-f628-4349-b238-271309b09fa4"
+  ],
+  "users": [
+    {
+      "id": "f1768590-5bc5-4a6a-8866-9572498cc7aa",
+      "email": "eval-001@example.com",
       "plan": "team",
-      "source": "existing EVAL_USER_ID in eval/.env.eval"
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "58dd785d-8d0a-4772-8301-059226aa716b",
+      "email": "eval-002@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "5c9f3428-b1f1-40d7-a380-54ac6b809ad9",
+      "email": "eval-003@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "9b10e46f-91dc-46c3-a3b4-18e9895d2c48",
+      "email": "eval-004@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "0d5ad030-84c9-40b8-b5f6-805a55f06c19",
+      "email": "eval-005@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "62773538-e3e5-448c-a8b7-df1e06d079a3",
+      "email": "eval-006@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "509d322f-63f9-4717-9059-b78c6554cfb9",
+      "email": "eval-007@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "c5923253-5f47-4d84-b215-5c92cfb364e3",
+      "email": "eval-008@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "318c3757-d280-497a-a6a4-9c6f16f6f805",
+      "email": "eval-009@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "4b581a6b-5570-469f-a8a5-fb144af8c281",
+      "email": "eval-010@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "4c1cec65-46a3-48a8-97a0-aa9ddf583b90",
+      "email": "eval-011@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "7e57fe79-b660-4aec-94df-ba8cb8e21d84",
+      "email": "eval-012@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "9b29ee76-e7cc-4ed4-ba4c-6c965d81c502",
+      "email": "eval-013@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "976c246c-a756-4844-8fa1-995e5f37c7cf",
+      "email": "eval-014@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "46e52f65-2cf1-4c92-84f1-b7c2471b562b",
+      "email": "eval-015@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "3691a5eb-3378-449d-b52f-9247c13710df",
+      "email": "eval-016@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "08915822-9279-44d4-b953-a7fa1a876103",
+      "email": "eval-017@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "3d000ede-e096-42b2-b2f7-d5e0dea41ad1",
+      "email": "eval-018@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "97b8b10b-c6e3-4a73-b1bc-83dff912406c",
+      "email": "eval-019@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "dd8c31ec-795f-4819-8fa7-e78e18bd73e1",
+      "email": "eval-020@example.com",
+      "plan": "team",
+      "role": "load",
+      "target_meetings": 40
+    },
+    {
+      "id": "47d1462b-515d-4b4b-a365-a4df939899db",
+      "email": "eval-021@example.com",
+      "plan": "free",
+      "role": "free_1",
+      "target_meetings": 0
+    },
+    {
+      "id": "0d716fdb-6044-4e83-8ac1-9dd4fbca670e",
+      "email": "eval-022@example.com",
+      "plan": "free",
+      "role": "free_2",
+      "target_meetings": 0
+    },
+    {
+      "id": "ee502583-8af0-474a-87cc-48022352b0c4",
+      "email": "eval-023@example.com",
+      "plan": "free",
+      "role": "free_3",
+      "target_meetings": 0
+    },
+    {
+      "id": "3d57609a-7a6f-491d-80a7-8ea00cd47a3d",
+      "email": "eval-024@example.com",
+      "plan": "pro",
+      "role": "pro_1",
+      "target_meetings": 0
+    },
+    {
+      "id": "64714144-0dc5-47b3-95fe-f577c00dddc7",
+      "email": "eval-025@example.com",
+      "plan": "pro",
+      "role": "pro_2",
+      "target_meetings": 0
+    },
+    {
+      "id": "b76f105b-70d0-4b9d-97c6-66644e136585",
+      "email": "eval-026@example.com",
+      "plan": "pro",
+      "role": "pro_3",
+      "target_meetings": 0
+    },
+    {
+      "id": "f2069cbc-b4f9-4088-aad6-7b137e30f9c5",
+      "email": "eval-027@example.com",
+      "plan": "team",
+      "role": "heavy_10",
+      "target_meetings": 10
+    },
+    {
+      "id": "d86d072c-c363-45c0-9d41-89bb05482bcf",
+      "email": "eval-028@example.com",
+      "plan": "team",
+      "role": "heavy_100",
+      "target_meetings": 100
+    },
+    {
+      "id": "1c4d18d0-4eee-4c4d-8ada-8bca3d0cc657",
+      "email": "eval-029@example.com",
+      "plan": "team",
+      "role": "heavy_1000",
+      "target_meetings": 1000
+    }
+  ],
+  "sample_meetings_for_eval001": {
+    "5m": {
+      "id": "026427d5-f091-53ed-a63b-2decb07ebb5e",
+      "title": "EVAL_eval-001_0001_5m",
+      "user_id": "f1768590-5bc5-4a6a-8866-9572498cc7aa"
+    },
+    "30m": {
+      "id": "e2155114-1385-5daa-bd29-6b9a25096eab",
+      "title": "EVAL_eval-001_0002_30m",
+      "user_id": "f1768590-5bc5-4a6a-8866-9572498cc7aa"
+    },
+    "60m": {
+      "id": "177dc05e-3e39-5110-8d8e-26a60e372f8a",
+      "title": "EVAL_eval-001_0003_60m",
+      "user_id": "f1768590-5bc5-4a6a-8866-9572498cc7aa"
     }
   }
 }
