@@ -17,13 +17,18 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
+ENV_ROOT = (
+    Path(os.environ["MEETIQ_SUT_DIR"])
+    if os.environ.get("MEETIQ_SUT_DIR")
+    else (ROOT if (ROOT / "backend" / ".env").exists() else Path(r"E:\meeting-recorder-bot"))
+)
 
 
 def _load_expected_bearer() -> str:
     env_tok = os.environ.get("MEETING_BOT_BEARER_TOKEN") or os.environ.get("BEARER_TOKEN")
     if env_tok:
         return env_tok
-    backend_env = ROOT / "backend" / ".env"
+    backend_env = ENV_ROOT / "backend" / ".env"
     if backend_env.exists():
         for raw in backend_env.read_text(encoding="utf-8", errors="ignore").splitlines():
             line = raw.strip()

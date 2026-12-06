@@ -1,0 +1,21 @@
+services:
+  backend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EVAL_METRICS_ENABLED: "true"
+      BOT_HOSTS: "bot-stub-a=http://host.docker.internal:13000"
+      MEETING_BOT_URL: "http://host.docker.internal:13000"
+      GEMINI_API_KEY: "stub-disabled-for-fixpass"
+      SARVAM_API_KEY: ""
+      JINA_API_KEY: ""
+      GROQ_API_KEY: ""
+  worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      BOT_HOSTS: "bot-stub-a=http://host.docker.internal:13000"
+      GEMINI_API_KEY: "stub-disabled-for-fixpass"
+      SARVAM_API_KEY: ""
+      JINA_API_KEY: ""
+      GROQ_API_KEY: ""

@@ -7,6 +7,7 @@ configured database host is not localhost or 127.0.0.1.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import os
@@ -55,6 +56,13 @@ def _assert_local_db(dsn: str) -> None:
         raise RuntimeError(f"SAFETY ABORT (S6): database host must be localhost/127.0.0.1, got {parsed.hostname!r}")
 
 
+def _stub_jwt() -> str:
+    h = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').decode().rstrip("=")
+    p = base64.urlsafe_b64encode(b'{"role":"service_role","iss":"supabase"}').decode().rstrip("=")
+    s = base64.urlsafe_b64encode(b"stub-signature-for-local-test").decode().rstrip("=")
+    return f"{h}.{p}.{s}"
+
+
 def _configure_local_env() -> None:
     _assert_local_db(LOCAL_PG_DSN)
     os.environ["DATABASE_URL"] = LOCAL_PG_DSN
@@ -62,7 +70,7 @@ def _configure_local_env() -> None:
     os.environ["REDIS_URL"] = LOCAL_REDIS_URL
     os.environ["IGNORE_DOTENV"] = "1"
     os.environ["SUPABASE_URL"] = "http://localhost/stub"
-    os.environ["SUPABASE_KEY"] = "local-throwaway-supabase-key"
+    os.environ["SUPABASE_KEY"] = _stub_jwt()
     os.environ["MEETING_BOT_BEARER_TOKEN"] = "local-throwaway-token"
     os.environ["GEMINI_API_KEY"] = "stub-gemini-key"
     os.environ["BOT_DISPATCH_USE_QUEUE"] = "true"
@@ -596,12 +604,17 @@ def run_r08_concurrent_writes(db_session_cls, user_id: str) -> dict[str, Any]:
 
 
 def main() -> int:
+    global BACKEND_DIR, BACKEND_VENV_PY
     parser = argparse.ArgumentParser(description="Phase 3 Step 1 local throwaway tests (R-01, R-02, R-08).")
     parser.add_argument("--out-dir", help="Run output directory")
+    parser.add_argument("--backend-dir", default=str(BACKEND_DIR), help="Backend directory to test")
     parser.add_argument("--child-scheduler", action="store_true")
     parser.add_argument("--worker-idx", type=int, default=0)
     parser.add_argument("--ready-dir", default="")
     args = parser.parse_args()
+
+    BACKEND_DIR = Path(args.backend_dir)
+    BACKEND_VENV_PY = BACKEND_DIR / "venv" / "Scripts" / "python.exe"
 
     if args.child_scheduler:
         return _run_child_scheduler(args)

@@ -6,14 +6,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-BACKEND_ENV_PATH = ROOT / "backend" / ".env"
-EVAL_USERS_PATH = ROOT / "eval" / "env" / "eval_users.json"
+ENV_ROOT = (
+    Path(os.environ["MEETIQ_SUT_DIR"])
+    if os.environ.get("MEETIQ_SUT_DIR")
+    else (ROOT if (ROOT / "backend" / ".env").exists() else Path(r"E:\meeting-recorder-bot"))
+)
+BACKEND_ENV_PATH = ENV_ROOT / "backend" / ".env"
+EVAL_USERS_PATH = ENV_ROOT / "eval" / "env" / "eval_users.json"
 
 # Explicitly verified 5 pre-existing non-eval user UUIDs on Supabase project lyejogxoqlpskvhrlwcg
 PROTECTED_EXISTING_USER_IDS = [

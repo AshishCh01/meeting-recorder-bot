@@ -18,6 +18,11 @@ from typing import Optional
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
+ENV_ROOT = (
+    Path(os.environ["MEETIQ_SUT_DIR"])
+    if os.environ.get("MEETIQ_SUT_DIR")
+    else (ROOT if (ROOT / "backend" / ".env").exists() else Path(r"E:\meeting-recorder-bot"))
+)
 
 
 def _load_dotenv_file(path: Path) -> dict[str, str]:
@@ -73,9 +78,9 @@ class EvalTokenProvider:
         refresh_leeway_seconds: int = 120,
         timeout_seconds: float = 15.0,
     ) -> None:
-        backend_env = _load_dotenv_file(ROOT / "backend" / ".env")
-        frontend_env = _load_dotenv_file(ROOT / "frontend" / ".env")
-        eval_env = _load_dotenv_file(ROOT / "eval" / ".env.eval")
+        backend_env = _load_dotenv_file(ENV_ROOT / "backend" / ".env")
+        frontend_env = _load_dotenv_file(ENV_ROOT / "frontend" / ".env")
+        eval_env = _load_dotenv_file(ENV_ROOT / "eval" / ".env.eval")
 
         self.supabase_url = (
             supabase_url
