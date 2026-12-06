@@ -1,0 +1,88 @@
+{
+  "decisions": [
+    "Cancel the $38,000 contractor budget for custom C++ telemetry serialization bindings in favor of FlatBuffers.",
+    "Approve 1-year reserved cloud capacity for 8 A100 nodes (41% hourly rate reduction).",
+    "Hold $10,000 per quarter as an unallocated emergency simulation reserve requiring VP approval.",
+    "Keep embedded CAN-bus firmware contractors at 2 through September (hardware HIL bench bound)."
+  ],
+  "action_items": [
+    {
+      "owner": "Rachel Brooks",
+      "task": "Validate per-department Q2 GPU chargeback tag rules against invoices and submit to finance.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Rachel Brooks",
+      "task": "Send calendar invite for mid-quarter Q3 budget checkpoint in 6 weeks.",
+      "deadline": "after this call",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Arjun Mehta / Rachel Brooks / Infra)",
+      "task": "Configure an automatic 60-minute idle reaper on interactive Jupyter GPU pods ahead of summer interns.",
+      "deadline": "before summer interns arrive",
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "Q2 cloud spend hit $142,000 vs $135,000 budget (+5.2%) due to on-demand H100 LiDAR runs.",
+    "$38,000 C++ serialization contractor budget was cancelled after FlatBuffers hit 40-microsecond overhead.",
+    "8 A100 1-year reservations save 41% hourly; R2 mirrors cut dataset egress costs from ~$1,900/mo near zero.",
+    "Firmware contractors remain capped at 2 due to having only 2 physical HIL test benches.",
+    "Rachel Brooks was assigned late to validate GPU chargeback tags due by end of week."
+  ],
+  "qa": [
+    {
+      "question": "Why did Q2 compute spend exceed forecast by $7,000?",
+      "answer": "LiDAR pre-training jobs ran on on-demand H100 nodes instead of spot instances due to a checkpoint resume bug.",
+      "evidence_lines": [
+        2,
+        3,
+        4
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Why was the $38,000 C++ telemetry contractor budget cancelled?",
+      "answer": "Zero-copy FlatBuffers achieved 40-microsecond serialization overhead out of the box.",
+      "evidence_lines": [
+        5,
+        6,
+        7
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who owns Q2 GPU chargeback tag validation and when is it due?",
+      "answer": "Rachel Brooks (assigned late), due by end of week.",
+      "evidence_lines": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "answerable": true
+    },
+    {
+      "question": "How many embedded firmware contractors were approved through September and why?",
+      "answer": "Two contractors, because BorealRobotics only owns two physical HIL test benches.",
+      "evidence_lines": [
+        19,
+        20,
+        21
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What exact hourly dollar rate is billed per H100 node?",
+      "answer": "Not stated in the budget review.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "T4",
+  "word_count": 562,
+  "line_count": 27
+}

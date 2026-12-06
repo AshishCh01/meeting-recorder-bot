@@ -1,0 +1,87 @@
+{
+  "decisions": [
+    "Cancel the custom SOAP XML export plugin and reallocate 6 engineering weeks to OpenTelemetry OTLP gRPC ingestion.",
+    "Bill customers strictly on retained post-sampling gigabytes, never dropped spans.",
+    "Default standard tier trace retention to 14 days hot (with 30 days hot as an enterprise add-on).",
+    "Scope Q3 SLAs strictly to 99.95% ingestion uptime and 14-day hot queries (deferring cold archive SLAs to Q4)."
+  ],
+  "action_items": [
+    {
+      "owner": "Carlos Vega",
+      "task": "Draft the customer pricing FAQ clarifying billing on retained post-sampling gigabytes and share with product marketing.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Carlos Vega",
+      "task": "Update the Q3 Notion roadmap board.",
+      "deadline": "right after the meeting",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Tessa Lin / Carlos Vega / Infra)",
+      "task": "Enable HTTP/2 gRPC routing on Envoy staging port 4317 ahead of dogfooding.",
+      "deadline": "before internal dogfooding",
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "17 of top 20 accounts requested adaptive tail sampling, cutting cold storage bills 40\u201355%.",
+    "SOAP XML export plugin was cancelled after the banking prospect adopted JSON over HTTPS.",
+    "SQL trace correlation beta with query plan badges targets July 22.",
+    "Standard tier defaults to 14-day hot retention preserving >74% gross margin.",
+    "Carlos Vega was assigned late to own the pricing FAQ due by end of week."
+  ],
+  "qa": [
+    {
+      "question": "Why was the SOAP XML export plugin cancelled?",
+      "answer": "The legacy banking prospect switched its compliance tool to JSON over HTTPS.",
+      "evidence_lines": [
+        5,
+        6,
+        7
+      ],
+      "answerable": true
+    },
+    {
+      "question": "How are customers billed under adaptive tail sampling?",
+      "answer": "Strictly on retained post-sampling gigabytes, never on dropped spans.",
+      "evidence_lines": [
+        12,
+        13,
+        14
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who owns drafting the pricing FAQ and when is it due?",
+      "answer": "Carlos Vega (assigned late), due by end of week.",
+      "evidence_lines": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What hot retention default was approved for the standard tier?",
+      "answer": "14 days hot (with 30 days available as an enterprise add-on).",
+      "evidence_lines": [
+        17,
+        19
+      ],
+      "answerable": true
+    },
+    {
+      "question": "How many total engineers work inside the QuarryDB collector team?",
+      "answer": "Not stated in the roadmap meeting.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "T3",
+  "word_count": 586,
+  "line_count": 29
+}

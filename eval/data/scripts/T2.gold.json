@@ -1,0 +1,81 @@
+{
+  "decisions": [
+    "Extend Strong Hire offer to Ananya Deshmukh at Staff L6 ($195,000 base salary midpoint + standard equity).",
+    "Cancel the proposed fifth interview round on legacy Perl cron migration scripts.",
+    "Close requisition REQ-882 once the candidate countersigns (1 headcount approved for Q3)."
+  ],
+  "action_items": [
+    {
+      "owner": "Samir Verma",
+      "task": "Draft a written 60-day onboarding milestone plan covering multi-region failover drills and share with Nadia and Keisha.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Nadia Okafor / Samir Verma / HR)",
+      "task": "Reconcile the missing Workday scorecard entry from Tuesday's second interviewer.",
+      "deadline": "before compensation committee meets Monday",
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "Candidate scored 3.85/4.0 across four panel rounds, clearing the Staff L6 bar.",
+    "Proposed fifth interview round covering legacy Perl cron scripts was cancelled.",
+    "Offer level set at L6 ($195,000 base midpoint) with zero relocation needed in Austin.",
+    "REQ-882 covers single Q3 headcount and closes upon acceptance.",
+    "Samir Verma was assigned late to draft the 60-day onboarding plan due by end of week."
+  ],
+  "qa": [
+    {
+      "question": "What hiring decision and level were recommended for Ananya Deshmukh?",
+      "answer": "Strong Hire at Staff Level 6 with $195,000 base salary midpoint plus standard equity.",
+      "evidence_lines": [
+        8,
+        9,
+        10
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Why was the fifth interview round cancelled?",
+      "answer": "95% of legacy Perl cron jobs were deprecated last quarter, so a Perl round would waste panel time.",
+      "evidence_lines": [
+        5,
+        6,
+        7
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who owns drafting the 60-day onboarding plan and what is the deadline?",
+      "answer": "Samir Verma (assigned late), due by end of week (Thursday evening).",
+      "evidence_lines": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Where is the candidate located and is a relocation stipend needed?",
+      "answer": "She already lives locally in Austin, so zero relocation stipend is needed.",
+      "evidence_lines": [
+        20,
+        21
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What equity share count was specified in the offer packet?",
+      "answer": "Not specified in the debrief.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "T2",
+  "word_count": 585,
+  "line_count": 30
+}

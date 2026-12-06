@@ -101,5 +101,7 @@ eval/.env.eval
 eval/.venv/
 eval/archive_old/
 eval/__pycache__/
+eval/data/audio_generated/
+eval/data/audio_captured/
 !/eval/env/
 backend/.coverage

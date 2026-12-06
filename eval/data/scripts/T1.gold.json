@@ -1,0 +1,85 @@
+{
+  "decisions": [
+    "Cancel the proposed CI manual SMS escalation script.",
+    "Keep production settlement worker concurrency capped at 12 per pod until regression tests pass.",
+    "Require webhook DNS/HTTP delivery outside DB session boundaries before lifting the concurrency freeze."
+  ],
+  "action_items": [
+    {
+      "owner": "Marcus Reed",
+      "task": "Write an automated k6 slow-merchant connection-saturation regression test linked to INC-774.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Elena Vance / Marcus Reed",
+      "task": "Publish customer-facing RCA summary after compliance review.",
+      "deadline": "tomorrow morning",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Elena Vance / Marcus Reed)",
+      "task": "Update the stale 2024 Confluence runbook URL in the 503 alert rules.",
+      "deadline": "before next chaos drill",
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "SEV-2 INC-774 lasted 19 minutes after worker concurrency jumped from 8 to 32, affecting 14,200 callbacks with zero lost transactions.",
+    "Root cause: synchronous HTTP/DNS calls held open DB transactions until pool queues topped 90 waiters.",
+    "CI SMS escalation script was cancelled in favor of existing PagerDuty routing.",
+    "Monthly SLO error budget burned 32% with 68% remaining and zero SLA credits triggered.",
+    "Marcus Reed was assigned late to own the k6 regression test due by end of week."
+  ],
+  "qa": [
+    {
+      "question": "What caused the 19-minute 503 spike during INC-774?",
+      "answer": "Raising worker concurrency from 8 to 32 caused synchronous DNS/HTTP webhook calls to hold open Postgres transactions, saturating the connection pool.",
+      "evidence_lines": [
+        2,
+        3,
+        5
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Why was the CI SMS escalation script cancelled?",
+      "answer": "PagerDuty already handles escalation reliably and storing Twilio credentials in CI increases blast radius.",
+      "evidence_lines": [
+        6,
+        7
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who owns the k6 slow-merchant regression test and when is it due?",
+      "answer": "Marcus Reed (assigned late), due by end of week.",
+      "evidence_lines": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Were any transactions permanently lost or SLA credits triggered?",
+      "answer": "No; idempotency replay recovered all 14,200 callbacks cleanly and 0 SLA credits applied.",
+      "evidence_lines": [
+        4,
+        22
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Which AWS availability zones hosted the settlement-east cluster?",
+      "answer": "Not mentioned in the incident review.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "T1",
+  "word_count": 587,
+  "line_count": 28
+}

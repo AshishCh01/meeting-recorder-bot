@@ -1,0 +1,59 @@
+{
+  "decisions": [
+    "Keep PulseGrid telemetry batch size at 400 events (staging memory flat at ~420 MB).",
+    "Cancel the custom SMS webhook integration for RidgeLine Logistics."
+  ],
+  "action_items": [
+    {
+      "owner": "Devon Patel",
+      "task": "Run a rollback dry run of the schema migration against backup snapshot 17.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Maya Chen / Devon Patel)",
+      "task": "Check the staging TLS certificate renewal script ahead of Monday expiry.",
+      "deadline": "Before Monday certificate expiry",
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "PulseGrid collector batch size of 400 events kept memory around 420 MB under the 1 GB cap.",
+    "Custom SMS webhook integration for RidgeLine Logistics was cancelled after 6-day estimate and client move to email digests.",
+    "Staging TLS certificate expires next Monday; someone needs to inspect the renewal script.",
+    "Schema migration rollback dry run against backup snapshot 17 is due by end of week.",
+    "Maya Chen assigned ownership of the rollback dry run late in the conversation to Devon Patel."
+  ],
+  "qa": [
+    {
+      "question": "What decision was made regarding the custom SMS webhook integration for RidgeLine Logistics?",
+      "answer": "It was cancelled.",
+      "evidence_lines": [
+        5,
+        6,
+        7
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who was assigned to run the schema migration rollback dry run and when is it due?",
+      "answer": "Devon Patel was assigned to run it against snapshot 17 by end of week.",
+      "evidence_lines": [
+        10,
+        11,
+        13
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What is the annual licensing fee RidgeLine Logistics pays for PulseGrid?",
+      "answer": "Not stated in the meeting.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "J",
+  "word_count": 209,
+  "line_count": 14
+}

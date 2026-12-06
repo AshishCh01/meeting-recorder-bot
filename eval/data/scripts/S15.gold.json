@@ -1,0 +1,156 @@
+{
+  "decisions": [
+    "Use dedicated per-tenant KMS keys for enterprise accounts and shared regional keys for trial sandboxes under 50 GB.",
+    "Cancel the custom HL7 FHIR push streaming bridge for Acme Diagnostics (frees 12 story points and ~$9,400 contractor QA budget).",
+    "Use soft overage billing at $6 per extra run beyond 500 monthly runs ($2,400/month Enterprise Starter), with an 80% quota alert banner.",
+    "Extend legacy webhook v1 deprecation until December 31 while requiring HMAC-SHA256 on newly provisioned webhooks immediately.",
+    "Lower Prometheus scrape interval from 30s to 10s across production API pods.",
+    "Add a 7-day S3 lifecycle expiration rule for incomplete multipart uploads and failed scratch fragments.",
+    "Cap worker streaming parsers at 4 per 4-vCPU pod with HPA 3 to 18 replicas at 65% target CPU.",
+    "Defer 5-minute synthetic canary upload probes to Q4 backlog."
+  ],
+  "action_items": [
+    {
+      "owner": "Rahul K.",
+      "task": "Write and run the dual-key cookie rotation verification test covering active multi-part uploads.",
+      "deadline": "end of week",
+      "explicit": true
+    },
+    {
+      "owner": "Rahul K.",
+      "task": "Ship continuous WAL archiving and us-west-2 restore verification script.",
+      "deadline": "September 25",
+      "explicit": true
+    },
+    {
+      "owner": "KestrelLabs frontend lead (via Rahul K.)",
+      "task": "Fix CSP preview header and shorten refresh cookie lifetime from 30 days to 7 days.",
+      "deadline": "September 18",
+      "explicit": true
+    },
+    {
+      "owner": "VortexBio parser lead (via Rahul S.)",
+      "task": "Merge streaming line-by-line manifest validator ahead of staging freeze.",
+      "deadline": "September 19",
+      "explicit": true
+    },
+    {
+      "owner": "Rahul S.",
+      "task": "Review and approve GuardRail Labs re-test letter once Rahul K.'s dual-key rotation logs pass.",
+      "deadline": "Monday morning",
+      "explicit": true
+    },
+    {
+      "owner": "Unspecified (Rahul K. / Rahul S.)",
+      "task": "Wire PagerDuty alert thresholds onto the staging dead-letter queue.",
+      "deadline": null,
+      "explicit": false
+    }
+  ],
+  "key_points": [
+    "VortexBio ingested 480,000 manifests last month across 36 labs (~18.4 GB/batch); Q3 GA launch is October 14 targeting <400 ms p95 at 250 parallel workers.",
+    "Enterprise tenants receive dedicated KMS keys; HL7 FHIR push bridge for Acme Diagnostics was cancelled due to hospital firewall freeze.",
+    "Manifest validator streaming refactor reduced peak RSS memory from OOM crashes to <92 MB under 6 concurrent uploads.",
+    "Billing pricing set at $2,400/month up to 500 runs with $6 soft overage; billing telemetry dry run begins October 1.",
+    "Legacy webhook v1 sunset extended to December 31 for Boston and Seattle clinics.",
+    "GuardRail Labs found 3 medium security issues (CSP header, 30d refresh cookie TTL, verbose SQL state errors); Rahul K. was assigned late to own dual-key cookie rotation verification by end of week.",
+    "Continuous WAL archiving to us-west-2 replaces 6-hour snapshot RPO to meet <15 min RPO / <30 min RTO contracts."
+  ],
+  "qa": [
+    {
+      "question": "Why was the custom HL7 FHIR push streaming bridge cancelled and how much contractor QA budget did it free?",
+      "answer": "Acme Diagnostics froze hospital firewall rules until February next year; cancelling freed 12 story points and roughly $9,400 in contractor QA budget.",
+      "evidence_lines": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who owns the dual-key cookie rotation verification test and what is its deadline?",
+      "answer": "Rahul K. (KestrelLabs) owns it (assigned late on line 46), due by end of week.",
+      "evidence_lines": [
+        33,
+        34,
+        45,
+        46
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Who reviews the GuardRail Labs re-test letter after dual-key cookie rotation logs pass?",
+      "answer": "Rahul S. (VortexBio).",
+      "evidence_lines": [
+        47
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What monthly pricing and overage model was approved for VortexBio Enterprise Starter?",
+      "answer": "$2,400 per month covering up to 500 pipeline runs, with soft overage billing at $6 per extra run and an 80% quota alert banner.",
+      "evidence_lines": [
+        19,
+        21,
+        22
+      ],
+      "answerable": true
+    },
+    {
+      "question": "When is the billing telemetry dry run scheduled and when is Q3 GA launch?",
+      "answer": "Dry run starts October 1 at 00:00 UTC; Q3 GA launch is October 14.",
+      "evidence_lines": [
+        23,
+        66
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Until what date was legacy webhook v1 deprecation extended?",
+      "answer": "December 31.",
+      "evidence_lines": [
+        26,
+        27
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What three medium findings did GuardRail Labs report?",
+      "answer": "Missing CSP header on embedded CSV preview, 30-day refresh cookie lifetime instead of 7 days, and verbose SQL state strings in legacy importer errors.",
+      "evidence_lines": [
+        28,
+        30
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What memory improvement did streaming validation achieve for manifest uploads?",
+      "answer": "Kept peak RSS memory under 92 MB across 6 concurrent uploads instead of OOM crashes.",
+      "evidence_lines": [
+        15,
+        16
+      ],
+      "answerable": true
+    },
+    {
+      "question": "What Prometheus scrape interval was approved?",
+      "answer": "10 seconds (down from 30 seconds).",
+      "evidence_lines": [
+        36,
+        37
+      ],
+      "answerable": true
+    },
+    {
+      "question": "Which exact database engine version is running on the us-east-1 primary Postgres cluster?",
+      "answer": "Not stated in the meeting.",
+      "evidence_lines": [],
+      "answerable": false
+    }
+  ],
+  "planned_pauses": [],
+  "script_id": "S15",
+  "word_count": 1976,
+  "line_count": 79
+}

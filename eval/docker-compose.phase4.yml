@@ -1,0 +1,14 @@
+services:
+  meeting-bot-phase4:
+    image: meeting-recorder-bot-meeting-bot
+    container_name: meetiq-phase4-capture
+    entrypoint: ["docker-entrypoint.sh"]
+    command: ["sleep", "infinity"]
+    shm_size: "2gb"
+    environment:
+      - DISPLAY=:99
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/audio_captured:/app/recordings
+      - ./harness/phase4/container_runner.mjs:/opt/eval/container_runner.mjs:ro
