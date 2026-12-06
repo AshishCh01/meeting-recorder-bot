@@ -1,7 +1,7 @@
 import logging
 from uuid import UUID
-from fastapi import APIRouter, HTTPException, Depends, Response
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, Depends, Query, Response
+from sqlalchemy.orm import Session, load_only
 from app.db.database import get_db
 from app.db.models import Meeting, MeetingChunk, User
 from app.api.auth import get_current_user
@@ -45,8 +45,8 @@ def _recorder_for(meeting: Meeting) -> bot_registry.BotHost:
     except bot_registry.UnknownBotHost as e:
         raise HTTPException(409, f"Cannot reach the recorder for this meeting: {e}")
 
-def meeting_to_dict(m: Meeting):
-    return {
+def meeting_to_dict(m: Meeting, *, include_transcript: bool = True):
+    data = {
         "id": str(m.id),
         "user_id": str(m.user_id) if m.user_id else None,
         "meeting_url": m.meeting_url,
@@ -56,9 +56,11 @@ def meeting_to_dict(m: Meeting):
         "recording_url": m.recording_url,
         "duration_seconds": m.duration_seconds,
         "error_message": m.error_message,
-        "transcript": m.transcript,
-        "created_at": m.created_at.isoformat() if m.created_at else None
+        "created_at": m.created_at.isoformat() if m.created_at else None,
     }
+    if include_transcript:
+        data["transcript"] = m.transcript
+    return data
 
 
 @router.post("")
@@ -130,11 +132,34 @@ def create_meeting(
 
 @router.get("")
 def list_meetings(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
-    user_id: str = Depends(get_current_user)
+    user_id: str = Depends(get_current_user),
 ):
-    meetings = db.query(Meeting).filter(Meeting.user_id == user_id).order_by(Meeting.created_at.desc()).all()
-    return [meeting_to_dict(m) for m in meetings]
+    meetings = (
+        db.query(Meeting)
+        .options(
+            load_only(
+                Meeting.id,
+                Meeting.user_id,
+                Meeting.meeting_url,
+                Meeting.title,
+                Meeting.platform,
+                Meeting.status,
+                Meeting.recording_url,
+                Meeting.duration_seconds,
+                Meeting.error_message,
+                Meeting.created_at,
+            )
+        )
+        .filter(Meeting.user_id == user_id)
+        .order_by(Meeting.created_at.desc(), Meeting.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [meeting_to_dict(m, include_transcript=False) for m in meetings]
 
 
 @router.get("/{meeting_id}")
