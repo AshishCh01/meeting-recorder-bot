@@ -18,6 +18,9 @@ class _StubState:
     def __init__(self, delay_seconds: float = 0.0, port: int = 13001) -> None:
         self.delay_seconds = delay_seconds
         self.port = port
+        self.generate_status = 200
+        self.stream_status = 200
+        self.embed_status = 200
         self.lock = threading.Lock()
         self.counts = {
             "upload_start": 0,
@@ -98,13 +101,25 @@ def _make_handler(state: _StubState):
                 cfg = json.loads(raw.decode("utf-8") or "{}")
                 if "delay_seconds" in cfg:
                     state.delay_seconds = float(cfg["delay_seconds"])
+                if "generate_status" in cfg:
+                    state.generate_status = int(cfg["generate_status"])
+                if "stream_status" in cfg:
+                    state.stream_status = int(cfg["stream_status"])
+                if "embed_status" in cfg:
+                    state.embed_status = int(cfg["embed_status"])
                 if cfg.get("reset"):
                     with state.lock:
                         for k in state.counts:
                             state.counts[k] = 0
                         state.events.clear()
                     state.inflight_event.clear()
-                self._send_json(200, {"ok": True, "delay_seconds": state.delay_seconds})
+                self._send_json(200, {
+                    "ok": True,
+                    "delay_seconds": state.delay_seconds,
+                    "generate_status": state.generate_status,
+                    "stream_status": state.stream_status,
+                    "embed_status": state.embed_status,
+                })
                 return
 
             if path.startswith("/upload/"):
@@ -140,11 +155,29 @@ def _make_handler(state: _StubState):
                 )
                 return
 
+            if ":streamGenerateContent" in path:
+                state.record("generate_content", path)
+                state.inflight_event.set()
+                if state.delay_seconds > 0:
+                    time.sleep(state.delay_seconds)
+                if state.stream_status != 200:
+                    self._send_json(state.stream_status, {
+                        "error": {"code": state.stream_status, "message": f"STUB injected stream HTTP {state.stream_status}", "status": "UNAVAILABLE"}
+                    })
+                    return
+                self._send_json(200, [{"candidates": [{"content": {"role": "model", "parts": [{"text": "STUB stream ok"}]}, "finishReason": "STOP"}]}])
+                return
+
             if ":generateContent" in path:
                 state.record("generate_content", path)
                 state.inflight_event.set()
                 if state.delay_seconds > 0:
                     time.sleep(state.delay_seconds)
+                if state.generate_status != 200:
+                    self._send_json(state.generate_status, {
+                        "error": {"code": state.generate_status, "message": f"STUB injected HTTP {state.generate_status}", "status": "UNAVAILABLE"}
+                    })
+                    return
                 transcript_obj = {
                     "title": "EVAL_STUB_Transcription_Meeting",
                     "summary": "Synthetic local STUB transcription used for Phase 3 reliability verification.",
@@ -179,6 +212,11 @@ def _make_handler(state: _StubState):
 
             if ":batchEmbedContents" in path:
                 state.record("embed_content", path)
+                if state.embed_status != 200:
+                    self._send_json(state.embed_status, {
+                        "error": {"code": state.embed_status, "message": f"STUB injected embed HTTP {state.embed_status}", "status": "UNAVAILABLE"}
+                    })
+                    return
                 body_obj = json.loads(raw.decode("utf-8") or "{}")
                 reqs = body_obj.get("requests") or [{}]
                 vec = [0.05] + [0.0] * 767
@@ -187,6 +225,11 @@ def _make_handler(state: _StubState):
 
             if ":embedContent" in path:
                 state.record("embed_content", path)
+                if state.embed_status != 200:
+                    self._send_json(state.embed_status, {
+                        "error": {"code": state.embed_status, "message": f"STUB injected embed HTTP {state.embed_status}", "status": "UNAVAILABLE"}
+                    })
+                    return
                 vec = [0.05] + [0.0] * 767
                 self._send_json(200, {"embedding": {"values": vec}})
                 return
